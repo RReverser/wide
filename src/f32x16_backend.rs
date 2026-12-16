@@ -110,13 +110,7 @@ impl f32x16 {
               if_true.0,
             ))
           } else {
-            let [self_lo, self_hi] = cast::<f32x16, [f32x8; 2]>(self);
-            let [if_true_lo, if_true_hi] = cast::<f32x16, [f32x8; 2]>(if_true);
-            let [if_false_lo, if_false_hi] = cast::<f32x16, [f32x8; 2]>(if_false);
-            cast([
-              self_lo.select(if_true_lo, if_false_lo),
-              self_hi.select(if_true_hi, if_false_hi),
-            ])
+            by_halves!(f32x8::select, self, if_true, if_false)
           }
         }
     }
@@ -371,13 +365,7 @@ impl f32x16 {
                 _mm512_andnot_ps(self.0, if_zero.0),
             ))
           } else {
-            let [self_lo, self_hi] = cast::<f32x16, [f32x8; 2]>(self);
-            let [if_one_lo, if_one_hi] = cast::<f32x16, [f32x8; 2]>(if_one);
-            let [if_zero_lo, if_zero_hi] = cast::<f32x16, [f32x8; 2]>(if_zero);
-            cast([
-              self_lo.bitselect(if_one_lo, if_zero_lo),
-              self_hi.bitselect(if_one_hi, if_zero_hi),
-            ])
+            by_halves!(f32x8::bitselect, self, if_one, if_zero)
           }
         }
     }
@@ -508,10 +496,7 @@ impl f32x16 {
             self.fast_clamp(min, max) | min.is_nan() | max.is_nan()
           } else {
             // Some targets have better implementations than the above one.
-            Self(Inner {
-              lo: self.0.lo.clamp(min.0.lo, max.0.lo),
-              hi: self.0.hi.clamp(min.0.hi, max.0.hi),
-            })
+            by_halves!(f32x8::clamp, self, min, max)
           }
         }
     }
@@ -524,10 +509,7 @@ impl f32x16 {
             // chosen. For `self` to be chosen, `self` must be the second argument.
             Self(_mm512_max_ps(min.0, _mm512_min_ps(max.0, self.0)))
           } else {
-            Self(Inner {
-              lo: self.0.lo.fast_clamp(min.0.lo, max.0.lo),
-              hi: self.0.hi.fast_clamp(min.0.hi, max.0.hi),
-            })
+            by_halves!(f32x8::fast_clamp, self, min, max)
           }
         }
     }
@@ -686,10 +668,7 @@ impl f32x16 {
             // still want to use 512 bit ops
             (self * a) + b
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_add(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_add(a.0.hi, b.0.hi),
-            })
+            by_halves!(f32x8::mul_add, self, a, b)
           }
         }
     }
@@ -703,10 +682,7 @@ impl f32x16 {
             // still want to use 512 bit ops
             (self * a) - b
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_sub(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_sub(a.0.hi, b.0.hi),
-            })
+            by_halves!(f32x8::mul_sub, self, a, b)
           }
         }
     }
@@ -720,10 +696,7 @@ impl f32x16 {
             // still want to use 512 bit ops
             b - (self * a)
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_neg_add(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_neg_add(a.0.hi, b.0.hi),
-            })
+            by_halves!(f32x8::mul_neg_add, self, a, b)
           }
         }
     }
@@ -737,10 +710,7 @@ impl f32x16 {
             // still want to use 512 bit ops
             -(self * a) - b
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_neg_sub(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_neg_sub(a.0.hi, b.0.hi),
-            })
+            by_halves!(f32x8::mul_neg_sub, self, a, b)
           }
         }
     }

@@ -88,10 +88,7 @@ impl f64x4 {
           if #[cfg(target_feature="avx")] {
             Self(_mm256_blendv_pd(if_false.0, if_true.0, self.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.select(if_true.0.lo, if_false.0.lo),
-              hi: self.0.hi.select(if_true.0.hi, if_false.0.hi),
-            })
+            by_halves!(f64x2::select, self, if_true, if_false)
           }
         }
     }
@@ -353,10 +350,7 @@ impl f64x4 {
                 _mm256_andnot_pd(self.0, if_zero.0),
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.bitselect(if_one.0.lo, if_zero.0.lo),
-              hi: self.0.hi.bitselect(if_one.0.hi, if_zero.0.hi),
-            })
+            by_halves!(f64x2::bitselect, self, if_one, if_zero)
           }
         }
     }
@@ -472,10 +466,7 @@ impl f64x4 {
             self.fast_clamp(min, max) | min.is_nan() | max.is_nan()
           } else {
             // Some targets have better implementations than the above one.
-            Self(Inner {
-              lo: self.0.lo.clamp(min.0.lo, max.0.lo),
-              hi: self.0.hi.clamp(min.0.hi, max.0.hi),
-            })
+            by_halves!(f64x2::clamp, self, min, max)
           }
         }
     }
@@ -488,10 +479,7 @@ impl f64x4 {
             // chosen. For `self` to be chosen, `self` must be the second argument.
             Self(_mm256_max_pd(min.0, _mm256_min_pd(max.0, self.0)))
           } else {
-            Self(Inner {
-              lo: self.0.lo.fast_clamp(min.0.lo, max.0.lo),
-              hi: self.0.hi.fast_clamp(min.0.hi, max.0.hi),
-            })
+            by_halves!(f64x2::fast_clamp, self, min, max)
           }
         }
     }
@@ -652,10 +640,7 @@ impl f64x4 {
             // still want to use 256 bit ops
             (self * a) + b
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_add(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_add(a.0.hi, b.0.hi),
-            })
+            by_halves!(f64x2::mul_add, self, a, b)
           }
         }
     }
@@ -669,10 +654,7 @@ impl f64x4 {
             // still want to use 256 bit ops
             (self * a) - b
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_sub(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_sub(a.0.hi, b.0.hi),
-            })
+            by_halves!(f64x2::mul_sub, self, a, b)
           }
         }
     }
@@ -686,10 +668,7 @@ impl f64x4 {
             // still want to use 256 bit ops
             b - (self * a)
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_neg_add(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_neg_add(a.0.hi, b.0.hi),
-            })
+            by_halves!(f64x2::mul_neg_add, self, a, b)
           }
         }
     }
@@ -703,10 +682,7 @@ impl f64x4 {
               // still want to use 256 bit ops
               -(self * a) - b
             } else {
-             Self(Inner {
-               lo: self.0.lo.mul_neg_sub(a.0.lo, b.0.lo),
-               hi: self.0.hi.mul_neg_sub(a.0.hi, b.0.hi),
-             })
+             by_halves!(f64x2::mul_neg_sub, self, a, b)
            }
         }
     }

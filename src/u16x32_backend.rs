@@ -106,10 +106,7 @@ impl u16x32 {
           if #[cfg(target_feature="avx512bw")] {
             Self(_mm512_mask_blend_epi8(_mm512_movepi8_mask(self.0), if_false.0,if_true.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.select(if_true.0.lo, if_false.0.lo),
-              hi: self.0.hi.select(if_true.0.hi, if_false.0.hi),
-            })
+            by_halves!(u16x16::select, self, if_true, if_false)
           }
         }
     }
@@ -568,10 +565,7 @@ impl u16x32 {
                 _mm512_andnot_si512(self.0, if_zero.0),
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.bitselect(if_one.0.lo, if_zero.0.lo),
-              hi: self.0.hi.bitselect(if_one.0.hi, if_zero.0.hi),
-            })
+            by_halves!(u16x16::bitselect, self, if_one, if_zero)
           }
         }
     }

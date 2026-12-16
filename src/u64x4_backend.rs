@@ -85,10 +85,7 @@ impl u64x4 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_blendv_epi8(if_false.0,if_true.0,self.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.select(if_true.0.lo, if_false.0.lo),
-              hi: self.0.hi.select(if_true.0.hi, if_false.0.hi),
-            })
+            by_halves!(u64x2::select, self, if_true, if_false)
           }
         }
     }
@@ -543,10 +540,7 @@ impl u64x4 {
                 _mm256_andnot_si256(self.0, if_zero.0),
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.bitselect(if_one.0.lo, if_zero.0.lo),
-              hi: self.0.hi.bitselect(if_one.0.hi, if_zero.0.hi),
-            })
+            by_halves!(u64x2::bitselect, self, if_one, if_zero)
           }
         }
     }
