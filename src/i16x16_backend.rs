@@ -434,3 +434,26 @@ impl i16x16 {
     }
 }
 }
+
+safe_target_feature! {
+impl i16x16 {
+    #[inline]
+    pub(crate) fn saturating_mul_backend(self, rhs: Self) -> Self {
+        pick! {
+          if #[cfg(target_feature="avx2")] {
+            // interleaving the low and high halves of the products gives the
+            // 32-bit products in order within each 128-bit lane, which the
+            // saturating pack keeps in order
+            let low = self * rhs;
+            let high = self.mul_keep_high(rhs);
+            Self(_mm256_packs_epi32(
+              _mm256_unpacklo_epi16(low.0, high.0),
+              _mm256_unpackhi_epi16(low.0, high.0),
+            ))
+          } else {
+            by_halves!(i16x8, saturating_mul, self, rhs)
+          }
+        }
+    }
+}
+}

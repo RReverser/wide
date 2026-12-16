@@ -379,3 +379,12 @@ impl i16x32 {
     }
 }
 }
+
+safe_target_feature! {
+impl i16x32 {
+    #[inline]
+    pub(crate) fn saturating_mul_backend(self, rhs: Self) -> Self {
+        by_halves!(i16x16, saturating_mul, self, rhs)
+    }
+}
+}

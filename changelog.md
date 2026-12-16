@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Performance
+
+* [#424](https://github.com/Lokathor/wide/pull/424): Speed up `saturating_mul`
+  for `i8x*` and `i16x*`
+
 ### Fixed
 
 * [#415](https://github.com/Lokathor/wide/pull/415): Avoid premature overflow in

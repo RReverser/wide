@@ -974,13 +974,6 @@ macro_rules! simd_integer_backend_signed_autofill {
         }
 
         #[inline]
-        fn saturating_mul_backend(self, rhs: Self) -> Self {
-            let (result, overflow) = self.overflowing_mul(rhs);
-            let limit = Self::MAX ^ (self ^ rhs).is_negative();
-            overflow.select(limit, result)
-        }
-
-        #[inline]
         fn overflowing_neg_backend(self) -> (Self, Self) {
             (-self, self.simd_eq(Self::MIN))
         }
@@ -1020,6 +1013,25 @@ macro_rules! simd_integer_backend_signed_autofill {
             self.cast_unsigned()
                 .bitselect(if_one.cast_unsigned(), if_zero.cast_unsigned())
                 .cast_signed()
+        }
+    };
+}
+
+/// Like `simd_integer_backend_signed_autofill`, plus a `saturating_mul_backend`
+/// for the types that have no wider type to multiply in.
+macro_rules! simd_integer_backend_signed_wide_autofill {
+    (
+        T = $T:ident,
+        Simd = $Simd:ident,
+        UnsignedSimd = $UnsignedSimd:ident,
+    ) => {
+        simd_integer_backend_signed_autofill!(T = $T, Simd = $Simd, UnsignedSimd = $UnsignedSimd,);
+
+        #[inline]
+        fn saturating_mul_backend(self, rhs: Self) -> Self {
+            let (result, overflow) = self.overflowing_mul(rhs);
+            let limit = Self::MAX ^ (self ^ rhs).is_negative();
+            overflow.select(limit, result)
         }
     };
 }
@@ -1157,7 +1169,7 @@ impl_simd_integer!(
     T = i32,
     N = 4,
     Simd = i32x4,
-    autofill = simd_integer_backend_signed_autofill,
+    autofill = simd_integer_backend_signed_wide_autofill,
     UnsignedSimd = u32x4,
     SignedSimd = i32x4,
     WiderSimd = { i64x4 },
@@ -1169,7 +1181,7 @@ impl_simd_integer!(
     T = i32,
     N = 8,
     Simd = i32x8,
-    autofill = simd_integer_backend_signed_autofill,
+    autofill = simd_integer_backend_signed_wide_autofill,
     UnsignedSimd = u32x8,
     SignedSimd = i32x8,
     WiderSimd = { i64x8 },
@@ -1181,7 +1193,7 @@ impl_simd_integer!(
     T = i32,
     N = 16,
     Simd = i32x16,
-    autofill = simd_integer_backend_signed_autofill,
+    autofill = simd_integer_backend_signed_wide_autofill,
     UnsignedSimd = u32x16,
     SignedSimd = i32x16,
     WiderSimd = { /*i64x16*/ },
@@ -1193,7 +1205,7 @@ impl_simd_integer!(
     T = i64,
     N = 2,
     Simd = i64x2,
-    autofill = simd_integer_backend_signed_autofill,
+    autofill = simd_integer_backend_signed_wide_autofill,
     UnsignedSimd = u64x2,
     SignedSimd = i64x2,
     WiderSimd = { /*i128x2*/ },
@@ -1205,7 +1217,7 @@ impl_simd_integer!(
     T = i64,
     N = 4,
     Simd = i64x4,
-    autofill = simd_integer_backend_signed_autofill,
+    autofill = simd_integer_backend_signed_wide_autofill,
     UnsignedSimd = u64x4,
     SignedSimd = i64x4,
     WiderSimd = { /*i128x4*/ },
@@ -1217,7 +1229,7 @@ impl_simd_integer!(
     T = i64,
     N = 8,
     Simd = i64x8,
-    autofill = simd_integer_backend_signed_autofill,
+    autofill = simd_integer_backend_signed_wide_autofill,
     UnsignedSimd = u64x8,
     SignedSimd = i64x8,
     WiderSimd = { /*i128x8*/ },

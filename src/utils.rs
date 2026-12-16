@@ -139,6 +139,16 @@ macro_rules! pick {
   };
 }
 
+/// Applies the binary method `$method` of the half-width vector type `$Half`
+/// to the two halves of `$lhs` and `$rhs` and joins the results.
+macro_rules! by_halves {
+    ($Half:ident, $method:ident, $lhs:expr, $rhs:expr) => {{
+        let [lhs_lo, lhs_hi]: [$Half; 2] = ::bytemuck::cast($lhs);
+        let [rhs_lo, rhs_hi]: [$Half; 2] = ::bytemuck::cast($rhs);
+        ::bytemuck::cast([lhs_lo.$method(rhs_lo), lhs_hi.$method(rhs_hi)])
+    }};
+}
+
 macro_rules! impl_unary_operator {
   ($Simd:ident, $Op:ident, $op:ident, $op_backend:ident, $(#[$doc:meta])*) => {
     impl $Op for $Simd {

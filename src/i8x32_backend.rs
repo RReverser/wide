@@ -352,3 +352,24 @@ impl i8x32 {
     }
 }
 }
+
+safe_target_feature! {
+impl i8x32 {
+    #[inline]
+    pub(crate) fn saturating_mul_backend(self, rhs: Self) -> Self {
+        pick! {
+          if #[cfg(target_feature="avx2")] {
+            // widen each half, multiply and pack, which interleaves the
+            // halves by 128-bit lane, then put the lanes back in order
+            let [a_lo, a_hi]: [i8x16; 2] = cast(self);
+            let [b_lo, b_hi]: [i8x16; 2] = cast(rhs);
+            let lo = i16x16::from(a_lo) * i16x16::from(b_lo);
+            let hi = i16x16::from(a_hi) * i16x16::from(b_hi);
+            Self(_mm256_permute4x64_epi64::<0b11_01_10_00>(_mm256_packs_epi16(lo.0, hi.0)))
+          } else {
+            by_halves!(i8x16, saturating_mul, self, rhs)
+          }
+        }
+    }
+}
+}

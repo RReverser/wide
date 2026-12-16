@@ -877,3 +877,12 @@ impl i8x16 {
     }
 }
 }
+
+safe_target_feature! {
+impl i8x16 {
+    #[inline]
+    pub(crate) fn saturating_mul_backend(self, rhs: Self) -> Self {
+        Self::from_i16x16_saturate(self.widening_mul(rhs))
+    }
+}
+}
