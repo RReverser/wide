@@ -656,25 +656,15 @@ impl f32x16 {
     pub(crate) fn round_backend(self) -> Self {
         pick! {
           if #[cfg(target_feature="avx512f")] {
+            const SIGN_MASK: f32x16 = f32x16::splat(-0.0);
             const_f32_as_f32x16!(HALF_NEXT_DOWN, 0.5_f32.next_down());
-            const_f32_as_f32x16!(BOUNDS_LIMIT, 8388608.0);
 
-            let self_abs = self.abs();
-
-            let adjusted_self = self_abs + Self::HALF;
-            let result_abs = Self(_mm512_roundscale_ps::<{_MM_FROUND_NO_EXC | _MM_FROUND_TO_ZERO}>(adjusted_self.0));
-            // The addition breaks for `0.5.next_down()` which incorrectly rounds to
-            // `1.0`. This resets the result back to `0.0`.
-            let result_abs = result_abs & self_abs.simd_ne(HALF_NEXT_DOWN);
-
-            // Large value, infinity and NaN need special handling.
-            let bounds_mask: Self = cast(_mm512_maskz_mov_epi32(
-              _mm512_cmp_epi32_mask::<{_MM_CMPINT_LT}>(cast(self_abs), cast(BOUNDS_LIMIT)),
-              _mm512_set1_epi32(-1),
-            ));
-
-            // `abs` keeps the original sign.
-            bounds_mask.abs().bitselect(result_abs, self)
+            // Add just under a half with the sign of `self`, then truncate.
+            // Using the value below `0.5` keeps `0.5.next_down()` from
+            // rounding up to `1.0`. Large values, infinity and NaN are
+            // unaffected by the addition and the truncation.
+            let half = HALF_NEXT_DOWN | (self & SIGN_MASK);
+            Self(_mm512_roundscale_ps::<{_MM_FROUND_NO_EXC | _MM_FROUND_TO_ZERO}>((self + half).0))
           } else {
             Self(Inner {
               lo: self.0.lo.round(),
