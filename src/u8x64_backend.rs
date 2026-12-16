@@ -446,10 +446,7 @@ impl u8x64 {
             if #[cfg(target_feature = "avx512bw")] {
                 Self::default() - self
             } else {
-                Self(Inner {
-                    lo: -self.0.lo,
-                    hi: -self.0.hi,
-                })
+                by_halves!(u8x32::neg_backend, self)
             }
         }
     }
@@ -460,10 +457,7 @@ impl u8x64 {
           if #[cfg(target_feature="avx512bw")] {
             Self(_mm512_xor_si512(self.0, _mm512_set1_epi8(-1)))
           } else {
-            Self(Inner {
-              lo: !self.0.lo,
-              hi: !self.0.hi,
-            })
+            by_halves!(u8x32::not_backend, self)
           }
         }
     }

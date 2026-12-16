@@ -427,10 +427,7 @@ impl u16x16 {
             if #[cfg(target_feature = "avx2")] {
                 Self::default() - self
             } else {
-                Self(Inner {
-                    lo: -self.0.lo,
-                    hi: -self.0.hi,
-                })
+                by_halves!(u16x8::neg_backend, self)
             }
         }
     }
@@ -441,10 +438,7 @@ impl u16x16 {
           if #[cfg(target_feature="avx2")] {
             self ^ Self::MAX
           } else {
-            Self(Inner {
-              lo: !self.0.lo,
-              hi: !self.0.hi,
-            })
+            by_halves!(u16x8::not_backend, self)
           }
         }
     }
