@@ -218,6 +218,8 @@ impl i16x8 {
               let lo16 = _mm_srli_epi32::<16>(sum32);
               let sum16 = _mm_max_epi16(sum32, lo16);
               _mm_extract_epi16::<0>(sum16) as i16
+            } else if #[cfg(target_feature="simd128")] {
+              simd128_reduce!(self.0, i16x8_max, i16x8_extract_lane, 16)
             } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
               vmaxvq_s16(self.0)
             } else {
@@ -247,6 +249,8 @@ impl i16x8 {
               let lo16 = _mm_srli_epi32::<16>(sum32);
               let sum16 = _mm_min_epi16(sum32, lo16);
               _mm_extract_epi16::<0>(sum16) as i16
+            } else if #[cfg(target_feature="simd128")] {
+              simd128_reduce!(self.0, i16x8_min, i16x8_extract_lane, 16)
             } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
               vminvq_s16(self.0)
             } else {

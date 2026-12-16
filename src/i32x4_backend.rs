@@ -184,14 +184,26 @@ impl i32x4 {
 
     #[inline]
     pub(crate) fn reduce_max_backend(self) -> i32 {
-        let arr: [i32; 4] = cast(self);
-        arr[0].max(arr[1]).max(arr[2].max(arr[3]))
+        pick! {
+          if #[cfg(target_feature="simd128")] {
+            simd128_reduce!(self.0, i32x4_max, i32x4_extract_lane, 32)
+          } else {
+            let arr: [i32; 4] = cast(self);
+            arr[0].max(arr[1]).max(arr[2].max(arr[3]))
+          }
+        }
     }
 
     #[inline]
     pub(crate) fn reduce_min_backend(self) -> i32 {
-        let arr: [i32; 4] = cast(self);
-        arr[0].min(arr[1]).min(arr[2].min(arr[3]))
+        pick! {
+          if #[cfg(target_feature="simd128")] {
+            simd128_reduce!(self.0, i32x4_min, i32x4_extract_lane, 32)
+          } else {
+            let arr: [i32; 4] = cast(self);
+            arr[0].min(arr[1]).min(arr[2].min(arr[3]))
+          }
+        }
     }
 
     #[inline]

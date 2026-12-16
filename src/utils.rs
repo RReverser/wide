@@ -612,6 +612,27 @@ macro_rules! impl_shift_operator {
   }
 }
 
+/// Reduces the lanes of a simd128 vector to the first one with `$op`, by
+/// folding the upper half of the vector onto the lower one, then the upper
+/// half of what remains, and so on. `$op` must be associative and commutative.
+///
+/// This takes one shuffle and a shift per halving instead of extracting every
+/// lane.
+#[allow(unused_macros)]
+macro_rules! simd128_reduce {
+    ($vector:expr, $op:ident, $extract:ident, $lane_bits:literal) => {{
+        let v = $vector;
+        let v = $op(v, u64x2_shuffle::<1, 0>(v, v));
+        let v = $op(v, u64x2_shr(v, 32));
+        let v = if $lane_bits == 16 {
+            $op(v, u32x4_shr(v, 16))
+        } else {
+            v
+        };
+        $extract::<0>(v)
+    }};
+}
+
 macro_rules! const_f32_as_f32x4 {
     ($i:ident, $f:expr) => {
         #[allow(non_upper_case_globals)]

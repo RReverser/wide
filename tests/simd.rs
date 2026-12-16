@@ -1843,6 +1843,30 @@ fn test_reduce_min() {
 }
 
 #[test]
+fn test_reduce_min_max_every_lane() {
+    for_simd_types!(|T: Integer, N| {
+        for i in 0..N {
+            // Extremes (and values in between) against each other, with the
+            // odd one out in every lane in turn.
+            for (a, b) in [
+                (T::MIN, T::MAX),
+                (T::MAX, T::MIN),
+                (T::MIN, T::MIN + 1),
+                (T::MAX, T::MAX - 1),
+                (T::MIN, 0),
+                (T::MAX, 0),
+            ] {
+                let mut value = [a; N];
+                value[i] = b;
+
+                assert_eq!(Simd::from_array(value).reduce_min(), a.min(b), dbg!(value));
+                assert_eq!(Simd::from_array(value).reduce_max(), a.max(b), dbg!(value));
+            }
+        }
+    });
+}
+
+#[test]
 fn test_from_small() {
     // `from_{small}` is inconsistently missing from types.
 

@@ -833,14 +833,26 @@ impl u32x4 {
 
     #[inline]
     pub(crate) fn reduce_max_backend(self) -> u32 {
-        let arr: [u32; 4] = cast(self);
-        arr[0].max(arr[1]).max(arr[2].max(arr[3]))
+        pick! {
+          if #[cfg(target_feature="simd128")] {
+            simd128_reduce!(self.0, u32x4_max, u32x4_extract_lane, 32)
+          } else {
+            let arr: [u32; 4] = cast(self);
+            arr[0].max(arr[1]).max(arr[2].max(arr[3]))
+          }
+        }
     }
 
     #[inline]
     pub(crate) fn reduce_min_backend(self) -> u32 {
-        let arr: [u32; 4] = cast(self);
-        arr[0].min(arr[1]).min(arr[2].min(arr[3]))
+        pick! {
+          if #[cfg(target_feature="simd128")] {
+            simd128_reduce!(self.0, u32x4_min, u32x4_extract_lane, 32)
+          } else {
+            let arr: [u32; 4] = cast(self);
+            arr[0].min(arr[1]).min(arr[2].min(arr[3]))
+          }
+        }
     }
 
     #[inline]
