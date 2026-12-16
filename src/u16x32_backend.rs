@@ -465,10 +465,7 @@ impl u16x32 {
             if #[cfg(target_feature = "avx512bw")] {
                 Self::default() - self
             } else {
-                Self(Inner {
-                    lo: -self.0.lo,
-                    hi: -self.0.hi,
-                })
+                by_halves!(u16x16::neg_backend, self)
             }
         }
     }
@@ -479,10 +476,7 @@ impl u16x32 {
           if #[cfg(target_feature="avx512bw")] {
             Self(_mm512_xor_si512(self.0, _mm512_set1_epi16(-1)))
           } else {
-            Self(Inner {
-              lo: !self.0.lo,
-              hi: !self.0.hi,
-            })
+            by_halves!(u16x16::not_backend, self)
           }
         }
     }

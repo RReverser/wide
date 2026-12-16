@@ -270,8 +270,7 @@ impl i32x16 {
           if #[cfg(target_feature="avx512bw")] {
             Self(_mm512_abs_epi32(self.0))
           } else {
-            let [self_lo, self_hi] = cast::<i32x16, [i32x8; 2]>(self);
-            cast([self_lo.abs(), self_hi.abs()])
+            by_halves!(i32x8::abs, self)
           }
         }
     }
@@ -281,10 +280,7 @@ impl i32x16 {
         pick! {
           if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
             // `neon` has dedicated greater-than-zero intrinsics.
-            Self(Inner {
-              lo: self.0.lo.is_positive(),
-              hi: self.0.hi.is_positive(),
-            })
+            by_halves!(i32x8::is_positive, self)
           } else {
             self.simd_gt(Self::ZERO)
           }
@@ -297,10 +293,7 @@ impl i32x16 {
           if #[cfg(target_feature = "avx512f")] {
             Self(_mm512_srai_epi32::<31>(self.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.is_negative(),
-              hi: self.0.hi.is_negative(),
-            })
+            by_halves!(i32x8::is_negative, self)
           }
         }
     }
@@ -313,10 +306,7 @@ impl i32x16 {
             // `-self + self.simd_eq(Self::MIN).select(-Self::ONE, Self::ZERO)`
             self.simd_eq(Self::MIN) - self
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_neg(),
-              hi: self.0.hi.saturating_neg(),
-            })
+            by_halves!(i32x8::saturating_neg, self)
           }
         }
     }
@@ -329,10 +319,7 @@ impl i32x16 {
                 // `MIN` to `MAX`
                 self.abs() ^ self.simd_eq(Self::MIN)
             } else {
-                Self(Inner {
-                    lo: self.0.lo.saturating_abs(),
-                    hi: self.0.hi.saturating_abs(),
-                })
+                by_halves!(i32x8::saturating_abs, self)
             }
         }
     }
@@ -378,10 +365,7 @@ impl i32x16 {
           if #[cfg(target_feature="avx512f")] {
             cast(_mm512_cvtepi32_ps(self.0))
           } else {
-            f32x16(crate::f32x16_backend::Inner {
-              lo: self.0.lo.round_float(),
-              hi: self.0.hi.round_float(),
-            })
+            by_halves!(i32x8::round_float, self)
           }
         }
     }

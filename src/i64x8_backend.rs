@@ -340,10 +340,7 @@ impl i64x8 {
                 arr[7].wrapping_abs(),
               ])
           } else {
-            Self(Inner {
-              lo: self.0.lo.abs(),
-              hi: self.0.hi.abs(),
-            })
+            by_halves!(i64x4::abs, self)
           }
         }
     }
@@ -353,10 +350,7 @@ impl i64x8 {
         pick! {
           if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
             // `neon` has dedicated greater-than-zero intrinsics.
-            Self(Inner {
-              lo: self.0.lo.is_positive(),
-              hi: self.0.hi.is_positive(),
-            })
+            by_halves!(i64x4::is_positive, self)
           } else {
             self.simd_gt(Self::ZERO)
           }
@@ -369,10 +363,7 @@ impl i64x8 {
           if #[cfg(target_feature = "avx512f")] {
             Self(_mm512_srai_epi64::<63>(self.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.is_negative(),
-              hi: self.0.hi.is_negative(),
-            })
+            by_halves!(i64x4::is_negative, self)
           }
         }
     }
@@ -385,10 +376,7 @@ impl i64x8 {
             // `-self + self.simd_eq(Self::MIN).select(-Self::ONE, Self::ZERO)`
             self.simd_eq(Self::MIN) - self
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_neg(),
-              hi: self.0.hi.saturating_neg(),
-            })
+            by_halves!(i64x4::saturating_neg, self)
           }
         }
     }
@@ -401,10 +389,7 @@ impl i64x8 {
                 // `MIN` to `MAX`
                 self.abs() ^ self.simd_eq(Self::MIN)
             } else {
-                Self(Inner {
-                    lo: self.0.lo.saturating_abs(),
-                    hi: self.0.hi.saturating_abs(),
-                })
+                by_halves!(i64x4::saturating_abs, self)
             }
         }
     }

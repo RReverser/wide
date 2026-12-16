@@ -238,10 +238,7 @@ impl i16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_abs_epi16(self.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.abs(),
-              hi: self.0.hi.abs(),
-            })
+            by_halves!(i16x8::abs, self)
           }
         }
     }
@@ -251,10 +248,7 @@ impl i16x16 {
         pick! {
           if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
             // `neon` has dedicated greater-than-zero intrinsics.
-            Self(Inner {
-              lo: self.0.lo.is_positive(),
-              hi: self.0.hi.is_positive(),
-            })
+            by_halves!(i16x8::is_positive, self)
           } else {
             self.simd_gt(Self::ZERO)
           }
@@ -267,10 +261,7 @@ impl i16x16 {
           if #[cfg(target_feature = "avx2")] {
             Self(_mm256_srai_epi16::<15>(self.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.is_negative(),
-              hi: self.0.hi.is_negative(),
-            })
+            by_halves!(i16x8::is_negative, self)
           }
         }
     }
@@ -281,10 +272,7 @@ impl i16x16 {
             if #[cfg(target_feature="avx2")] {
                 Self(_mm256_subs_epi16(_mm256_setzero_si256(), self.0))
             } else {
-                Self(Inner {
-                  lo: self.0.lo.saturating_neg(),
-                  hi: self.0.hi.saturating_neg(),
-                })
+                by_halves!(i16x8::saturating_neg, self)
             }
         }
     }
@@ -297,10 +285,7 @@ impl i16x16 {
                 // `MIN` to `MAX`
                 self.abs() ^ self.simd_eq(Self::MIN)
             } else {
-                Self(Inner {
-                    lo: self.0.lo.saturating_abs(),
-                    hi: self.0.hi.saturating_abs(),
-                })
+                by_halves!(i16x8::saturating_abs, self)
             }
         }
     }

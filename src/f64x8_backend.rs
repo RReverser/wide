@@ -208,8 +208,7 @@ impl f64x8 {
           if #[cfg(target_feature="avx512dq")] {
             Self(_mm512_xor_pd(self.0, Self::splat(-0.0).0))
           } else {
-            let [self_lo, self_hi] = cast::<f64x8, [f64x4; 2]>(self);
-            cast([-self_lo, -self_hi])
+            by_halves!(f64x4::neg_backend, self)
           }
         }
     }
@@ -220,8 +219,7 @@ impl f64x8 {
           if #[cfg(target_feature="avx512dq")] {
             Self(_mm512_xor_pd(self.0, _mm512_set1_pd(f64::from_bits(u64::MAX))))
           } else {
-            let [self_lo, self_hi] = cast::<f64x8, [f64x4; 2]>(self);
-            cast([!self_lo, !self_hi])
+            by_halves!(f64x4::not_backend, self)
           }
         }
     }
@@ -385,10 +383,7 @@ impl f64x8 {
               _mm512_castsi512_pd(_mm512_set1_epi64(-1)),
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.is_nan(),
-              hi: self.0.hi.is_nan(),
-            })
+            by_halves!(f64x4::is_nan, self)
           }
         }
     }
@@ -542,10 +537,7 @@ impl f64x8 {
             let non_sign_bits = f64x8::from(f64::from_bits(i64::MAX as u64));
             self & non_sign_bits
           } else {
-            Self(Inner {
-              lo: self.0.lo.abs(),
-              hi: self.0.hi.abs(),
-            })
+            by_halves!(f64x4::abs, self)
           }
         }
     }
@@ -556,10 +548,7 @@ impl f64x8 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_roundscale_pd::<{_MM_FROUND_NO_EXC | _MM_FROUND_TO_NEG_INF}>(self.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.floor(),
-              hi: self.0.hi.floor(),
-            })
+            by_halves!(f64x4::floor, self)
           }
         }
     }
@@ -570,10 +559,7 @@ impl f64x8 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_roundscale_pd::<{_MM_FROUND_NO_EXC | _MM_FROUND_TO_POS_INF}>(self.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.ceil(),
-              hi: self.0.hi.ceil(),
-            })
+            by_halves!(f64x4::ceil, self)
           }
         }
     }
@@ -584,10 +570,7 @@ impl f64x8 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_roundscale_pd::<{_MM_FROUND_NO_EXC | _MM_FROUND_TO_ZERO}>(self.add_signed_half_next_down().0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.round(),
-              hi: self.0.hi.round(),
-            })
+            by_halves!(f64x4::round, self)
           }
         }
     }
@@ -604,11 +587,7 @@ impl f64x8 {
             let cast: i64x8 = cast(_mm512_cvtpd_epi64(non_nan.0));
             flip_to_max ^ cast
           } else {
-            let [a,b]: [f64x4;2] = cast(self);
-            cast([
-              a.round_int(),
-              b.round_int(),
-            ])
+            by_halves!(f64x4::round_int, self)
           }
         }
     }
@@ -620,11 +599,7 @@ impl f64x8 {
             cast(_mm512_cvtpd_epi64(self.0))
           } else {
 
-            let [a,b]: [f64x4;2] = cast(self);
-            cast([
-              a.fast_round_int(),
-              b.fast_round_int(),
-            ])
+            by_halves!(f64x4::fast_round_int, self)
           }
         }
     }
@@ -635,10 +610,7 @@ impl f64x8 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_roundscale_pd::<{_MM_FROUND_NO_EXC | _MM_FROUND_TO_NEAREST_INT}>(self.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.round_ties_even(),
-              hi: self.0.hi.round_ties_even(),
-            })
+            by_halves!(f64x4::round_ties_even, self)
           }
         }
     }
@@ -649,10 +621,7 @@ impl f64x8 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_roundscale_pd::<{_MM_FROUND_NO_EXC | _MM_FROUND_TO_ZERO}>(self.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.trunc(),
-              hi: self.0.hi.trunc(),
-            })
+            by_halves!(f64x4::trunc, self)
           }
         }
     }
@@ -669,11 +638,7 @@ impl f64x8 {
             let cast: i64x8 = cast(_mm512_cvttpd_epi64(non_nan.0));
             flip_to_max ^ cast
           } else {
-            let [a,b]: [f64x4;2] = cast(self);
-            cast([
-              a.trunc_int(),
-              b.trunc_int(),
-            ])
+            by_halves!(f64x4::trunc_int, self)
           }
         }
     }
@@ -684,11 +649,7 @@ impl f64x8 {
           if #[cfg(target_feature="avx512dq")] {
             cast(_mm512_cvttpd_epi64(self.0))
           } else {
-            let [a,b]: [f64x4;2] = cast(self);
-            cast([
-              a.fast_trunc_int(),
-              b.fast_trunc_int(),
-            ])
+            by_halves!(f64x4::fast_trunc_int, self)
           }
         }
     }
@@ -886,10 +847,7 @@ impl f64x8 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_sqrt_pd(self.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.sqrt(),
-              hi: self.0.hi.sqrt(),
-            })
+            by_halves!(f64x4::sqrt, self)
           }
         }
     }

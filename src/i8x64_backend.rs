@@ -199,10 +199,7 @@ impl i8x64 {
           if #[cfg(target_feature="avx512bw")] {
             Self(_mm512_abs_epi8(self.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.abs(),
-              hi: self.0.hi.abs(),
-            })
+            by_halves!(i8x32::abs, self)
           }
         }
     }
@@ -213,10 +210,7 @@ impl i8x64 {
           if #[cfg(target_feature="avx512bw")] {
             self.simd_gt(Self::ZERO)
           } else {
-            Self(Inner {
-              lo: self.0.lo.is_positive(),
-              hi: self.0.hi.is_positive(),
-            })
+            by_halves!(i8x32::is_positive, self)
           }
         }
     }
@@ -227,10 +221,7 @@ impl i8x64 {
           if #[cfg(target_feature="avx512bw")] {
             self.simd_lt(Self::ZERO)
           } else {
-            Self(Inner {
-              lo: self.0.lo.is_negative(),
-              hi: self.0.hi.is_negative(),
-            })
+            by_halves!(i8x32::is_negative, self)
           }
         }
     }
@@ -241,10 +232,7 @@ impl i8x64 {
             if #[cfg(target_feature="avx512bw")] {
                 Self(_mm512_subs_epi8(_mm512_setzero_si512(), self.0))
             } else {
-                Self(Inner {
-                    lo: self.0.lo.saturating_neg(),
-                    hi: self.0.hi.saturating_neg(),
-                })
+                by_halves!(i8x32::saturating_neg, self)
             }
         }
     }
@@ -257,10 +245,7 @@ impl i8x64 {
                 // `MIN` to `MAX`
                 self.abs() ^ self.simd_eq(Self::MIN)
             } else {
-                Self(Inner {
-                    lo: self.0.lo.saturating_abs(),
-                    hi: self.0.hi.saturating_abs(),
-                })
+                by_halves!(i8x32::saturating_abs, self)
             }
         }
     }

@@ -450,10 +450,7 @@ impl u32x8 {
             if #[cfg(target_feature = "avx2")] {
                 Self::default() - self
             } else {
-                Self(Inner {
-                    lo: -self.0.lo,
-                    hi: -self.0.hi,
-                })
+                by_halves!(u32x4::neg_backend, self)
             }
         }
     }
@@ -464,10 +461,7 @@ impl u32x8 {
           if #[cfg(target_feature="avx2")] {
             self ^ Self::MAX
           } else {
-            Self(Inner {
-              lo: !self.0.lo,
-              hi: !self.0.hi,
-            })
+            by_halves!(u32x4::not_backend, self)
           }
         }
     }
