@@ -139,13 +139,13 @@ macro_rules! pick {
   };
 }
 
-/// Applies the unary or binary `$Half::$method` to the halves of the vector(s)
-/// and joins the results back into a vector.
+/// Applies `$Half::$method` to the halves of the vectors `$lhs` and `$rhs` (any
+/// number of them) and joins the results back into a vector.
 macro_rules! by_halves {
-    ($Half:ident :: $method:ident, $lhs:ident $(, $rhs:ident)?) => {{
+    ($Half:ident :: $method:ident, $lhs:ident $(, $rhs:ident)*) => {{
         let lhs: [$Half; 2] = ::bytemuck::cast($lhs);
-        $(let $rhs: [$Half; 2] = ::bytemuck::cast($rhs);)?
-        ::bytemuck::cast([lhs[0].$method($($rhs[0])?), lhs[1].$method($($rhs[1])?)])
+        $(let $rhs: [$Half; 2] = ::bytemuck::cast($rhs);)*
+        ::bytemuck::cast([lhs[0].$method($($rhs[0]),*), lhs[1].$method($($rhs[1]),*)])
     }};
 }
 
