@@ -34,10 +34,7 @@ impl i8x32 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_cmpgt_epi8(self.0,rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_gt(rhs.0.lo),
-              hi: self.0.hi.simd_gt(rhs.0.hi),
-            })
+            by_halves!(i8x16::simd_gt, self, rhs)
           }
         }
     }
@@ -48,10 +45,7 @@ impl i8x32 {
           if #[cfg(target_feature="avx2")] {
             !self.simd_gt(rhs)
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_le(rhs.0.lo),
-              hi: self.0.hi.simd_le(rhs.0.hi),
-            })
+            by_halves!(i8x16::simd_le, self, rhs)
           }
         }
     }
@@ -62,10 +56,7 @@ impl i8x32 {
           if #[cfg(target_feature="avx2")] {
             !self.simd_lt(rhs)
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ge(rhs.0.lo),
-              hi: self.0.hi.simd_ge(rhs.0.hi),
-            })
+            by_halves!(i8x16::simd_ge, self, rhs)
           }
         }
     }
@@ -108,10 +99,7 @@ impl i8x32 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_max_epi8(self.0,rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.max(rhs.0.lo),
-              hi: self.0.hi.max(rhs.0.hi),
-            })
+            by_halves!(i8x16::max, self, rhs)
           }
         }
     }
@@ -122,10 +110,7 @@ impl i8x32 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_min_epi8(self.0,rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.min(rhs.0.lo),
-              hi: self.0.hi.min(rhs.0.hi),
-            })
+            by_halves!(i8x16::min, self, rhs)
           }
         }
     }
@@ -170,10 +155,7 @@ impl i8x32 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_adds_epi8(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_add(rhs.0.lo),
-              hi: self.0.hi.saturating_add(rhs.0.hi),
-            })
+            by_halves!(i8x16::saturating_add, self, rhs)
           }
         }
     }
@@ -184,10 +166,7 @@ impl i8x32 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_subs_epi8(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_sub(rhs.0.lo),
-              hi: self.0.hi.saturating_sub(rhs.0.hi),
-            })
+            by_halves!(i8x16::saturating_sub, self, rhs)
           }
         }
     }
@@ -233,10 +212,7 @@ impl i8x32 {
         // x86 has no `_mm256_mul_epi8` intrinsic so there is no `avx2`
         // optimization.
 
-        let [self_a, self_b] = cast::<i8x32, [i8x16; 2]>(self);
-        let [rhs_a, rhs_b] = cast::<i8x32, [i8x16; 2]>(rhs);
-
-        cast([self_a.mul_keep_high(rhs_a), self_b.mul_keep_high(rhs_b)])
+        by_halves!(i8x16::mul_keep_high, self, rhs)
     }
 }
 }

@@ -32,10 +32,7 @@ impl i16x32 {
               _mm512_set1_epi16(-1),
             ))
           } else {
-            Self(Inner {
-              lo: rhs.0.lo.simd_gt(self.0.lo),
-              hi: rhs.0.hi.simd_gt(self.0.hi),
-            })
+            by_halves!(i16x16::simd_lt, self, rhs)
           }
         }
     }
@@ -48,10 +45,7 @@ impl i16x32 {
               _mm512_set1_epi16(-1),
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_gt(rhs.0.lo),
-              hi: self.0.hi.simd_gt(rhs.0.hi),
-            })
+            by_halves!(i16x16::simd_gt, self, rhs)
           }
         }
     }
@@ -64,10 +58,7 @@ impl i16x32 {
               _mm512_set1_epi16(-1),
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_le(rhs.0.lo),
-              hi: self.0.hi.simd_le(rhs.0.hi),
-            })
+            by_halves!(i16x16::simd_le, self, rhs)
           }
         }
     }
@@ -80,10 +71,7 @@ impl i16x32 {
               _mm512_set1_epi16(-1),
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ge(rhs.0.lo),
-              hi: self.0.hi.simd_ge(rhs.0.hi),
-            })
+            by_halves!(i16x16::simd_ge, self, rhs)
           }
         }
     }
@@ -139,10 +127,7 @@ impl i16x32 {
           if #[cfg(target_feature="avx512bw")] {
             Self(_mm512_max_epi16(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.max(rhs.0.lo),
-              hi: self.0.hi.max(rhs.0.hi),
-            })
+            by_halves!(i16x16::max, self, rhs)
           }
         }
     }
@@ -153,10 +138,7 @@ impl i16x32 {
           if #[cfg(target_feature="avx512bw")] {
             Self(_mm512_min_epi16(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.min(rhs.0.lo),
-              hi: self.0.hi.min(rhs.0.hi),
-            })
+            by_halves!(i16x16::min, self, rhs)
           }
         }
     }
@@ -209,10 +191,7 @@ impl i16x32 {
           if #[cfg(target_feature="avx512bw")] {
             Self(_mm512_adds_epi16(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_add(rhs.0.lo),
-              hi: self.0.hi.saturating_add(rhs.0.hi),
-            })
+            by_halves!(i16x16::saturating_add, self, rhs)
           }
         }
     }
@@ -223,10 +202,7 @@ impl i16x32 {
           if #[cfg(target_feature="avx512bw")] {
             Self(_mm512_subs_epi16(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_sub(rhs.0.lo),
-              hi: self.0.hi.saturating_sub(rhs.0.hi),
-            })
+            by_halves!(i16x16::saturating_sub, self, rhs)
           }
         }
     }
@@ -261,10 +237,7 @@ impl i16x32 {
         // x86 has no `_mm512_mul_epi16` intrinsic so there is no `avx512`
         // optimization.
 
-        let [self_a, self_b] = cast::<i16x32, [i16x16; 2]>(self);
-        let [rhs_a, rhs_b] = cast::<i16x32, [i16x16; 2]>(rhs);
-
-        cast([self_a.mul_keep_high(rhs_a), self_b.mul_keep_high(rhs_b)])
+        by_halves!(i16x16::mul_keep_high, self, rhs)
     }
 }
 }

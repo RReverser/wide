@@ -139,6 +139,16 @@ macro_rules! pick {
   };
 }
 
+/// Applies the binary `$Half::$method` to the halves of the vectors `$lhs` and
+/// `$rhs` and joins the results back into a vector.
+macro_rules! by_halves {
+    ($Half:ident :: $method:ident, $lhs:ident, $rhs:ident) => {{
+        let lhs: [$Half; 2] = ::bytemuck::cast($lhs);
+        let rhs: [$Half; 2] = ::bytemuck::cast($rhs);
+        ::bytemuck::cast([lhs[0].$method(rhs[0]), lhs[1].$method(rhs[1])])
+    }};
+}
+
 macro_rules! impl_unary_operator {
   ($Simd:ident, $Op:ident, $op:ident, $op_backend:ident, $(#[$doc:meta])*) => {
     impl $Op for $Simd {

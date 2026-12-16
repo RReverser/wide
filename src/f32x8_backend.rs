@@ -29,10 +29,7 @@ impl f32x8 {
           if #[cfg(target_feature="avx")] {
             Self(_mm256_cmp_ps::<{_CMP_EQ_OQ}>(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_eq(rhs.0.lo),
-              hi: self.0.hi.simd_eq(rhs.0.hi),
-            })
+            by_halves!(f32x4::simd_eq, self, rhs)
           }
         }
     }
@@ -43,10 +40,7 @@ impl f32x8 {
           if #[cfg(target_feature="avx")] {
             Self(_mm256_cmp_ps::<{_CMP_NEQ_UQ}>(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ne(rhs.0.lo),
-              hi: self.0.hi.simd_ne(rhs.0.hi),
-            })
+            by_halves!(f32x4::simd_ne, self, rhs)
           }
         }
     }
@@ -57,10 +51,7 @@ impl f32x8 {
           if #[cfg(target_feature="avx")] {
             Self(_mm256_cmp_ps::<{_CMP_LT_OQ}>(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_lt(rhs.0.lo),
-              hi: self.0.hi.simd_lt(rhs.0.hi),
-            })
+            by_halves!(f32x4::simd_lt, self, rhs)
           }
         }
     }
@@ -71,10 +62,7 @@ impl f32x8 {
           if #[cfg(target_feature="avx")] {
             Self(_mm256_cmp_ps::<{_CMP_GT_OQ}>(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_gt(rhs.0.lo),
-              hi: self.0.hi.simd_gt(rhs.0.hi),
-            })
+            by_halves!(f32x4::simd_gt, self, rhs)
           }
         }
     }
@@ -85,10 +73,7 @@ impl f32x8 {
           if #[cfg(target_feature="avx")] {
             Self(_mm256_cmp_ps::<{_CMP_LE_OQ}>(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_le(rhs.0.lo),
-              hi: self.0.hi.simd_le(rhs.0.hi),
-            })
+            by_halves!(f32x4::simd_le, self, rhs)
           }
         }
     }
@@ -99,10 +84,7 @@ impl f32x8 {
           if #[cfg(target_feature="avx")] {
             Self(_mm256_cmp_ps::<{_CMP_GE_OQ}>(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ge(rhs.0.lo),
-              hi: self.0.hi.simd_ge(rhs.0.hi),
-            })
+            by_halves!(f32x4::simd_ge, self, rhs)
           }
         }
     }
@@ -266,10 +248,7 @@ impl f32x8 {
           if #[cfg(target_feature="avx")] {
             Self(_mm256_add_ps(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo + rhs.0.lo,
-              hi: self.0.hi + rhs.0.hi,
-            })
+            by_halves!(f32x4::add_backend, self, rhs)
           }
         }
     }
@@ -280,10 +259,7 @@ impl f32x8 {
           if #[cfg(target_feature="avx")] {
             Self(_mm256_sub_ps(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo - rhs.0.lo,
-              hi: self.0.hi - rhs.0.hi,
-            })
+            by_halves!(f32x4::sub_backend, self, rhs)
           }
         }
     }
@@ -294,10 +270,7 @@ impl f32x8 {
           if #[cfg(target_feature="avx")] {
             Self(_mm256_mul_ps(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo * rhs.0.lo,
-              hi: self.0.hi * rhs.0.hi,
-            })
+            by_halves!(f32x4::mul_backend, self, rhs)
           }
         }
     }
@@ -308,10 +281,7 @@ impl f32x8 {
           if #[cfg(target_feature="avx")] {
             Self(_mm256_div_ps(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo / rhs.0.lo,
-              hi: self.0.hi / rhs.0.hi,
-            })
+            by_halves!(f32x4::div_backend, self, rhs)
           }
         }
     }
@@ -336,10 +306,7 @@ impl f32x8 {
           if #[cfg(target_feature="avx")] {
             Self(_mm256_and_ps(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo & rhs.0.lo,
-              hi: self.0.hi & rhs.0.hi,
-            })
+            by_halves!(f32x4::bitand_backend, self, rhs)
           }
         }
     }
@@ -350,10 +317,7 @@ impl f32x8 {
           if #[cfg(target_feature="avx")] {
             Self(_mm256_or_ps(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo | rhs.0.lo,
-              hi: self.0.hi | rhs.0.hi,
-            })
+            by_halves!(f32x4::bitor_backend, self, rhs)
           }
         }
     }
@@ -364,10 +328,7 @@ impl f32x8 {
           if #[cfg(target_feature="avx")] {
             Self(_mm256_xor_ps(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo ^ rhs.0.lo,
-              hi: self.0.hi ^ rhs.0.hi,
-            })
+            by_halves!(f32x4::bitxor_backend, self, rhs)
           }
         }
     }
@@ -574,10 +535,7 @@ impl f32x8 {
             // NaN.
             rhs.is_nan().select(self, Self(_mm256_max_ps(self.0, rhs.0)))
           } else {
-            Self(Inner {
-              lo: self.0.lo.max(rhs.0.lo),
-              hi: self.0.hi.max(rhs.0.hi),
-            })
+            by_halves!(f32x4::max, self, rhs)
           }
 
         }
@@ -589,10 +547,7 @@ impl f32x8 {
           if #[cfg(target_feature="avx")] {
             Self(_mm256_max_ps(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.fast_max(rhs.0.lo),
-              hi: self.0.hi.fast_max(rhs.0.hi),
-            })
+            by_halves!(f32x4::fast_max, self, rhs)
           }
         }
     }
@@ -606,10 +561,7 @@ impl f32x8 {
             // NaN.
             rhs.is_nan().select(self, Self(_mm256_min_ps(self.0, rhs.0)))
           } else {
-            Self(Inner {
-              lo: self.0.lo.min(rhs.0.lo),
-              hi: self.0.hi.min(rhs.0.hi),
-            })
+            by_halves!(f32x4::min, self, rhs)
           }
         }
     }
@@ -620,10 +572,7 @@ impl f32x8 {
           if #[cfg(target_feature="avx")] {
             Self(_mm256_min_ps(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.fast_min(rhs.0.lo),
-              hi: self.0.hi.fast_min(rhs.0.hi),
-            })
+            by_halves!(f32x4::fast_min, self, rhs)
           }
         }
     }

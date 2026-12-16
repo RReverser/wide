@@ -29,10 +29,7 @@ impl i32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_cmpgt_epi32(rhs.0, self.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_lt(rhs.0.lo),
-              hi: self.0.hi.simd_lt(rhs.0.hi),
-            })
+            by_halves!(i32x4::simd_lt, self, rhs)
           }
         }
     }
@@ -43,10 +40,7 @@ impl i32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_cmpgt_epi32(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_gt(rhs.0.lo),
-              hi: self.0.hi.simd_gt(rhs.0.hi),
-            })
+            by_halves!(i32x4::simd_gt, self, rhs)
           }
         }
     }
@@ -57,10 +51,7 @@ impl i32x8 {
           if #[cfg(target_feature="avx2")] {
             !self.simd_gt(rhs)
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_le(rhs.0.lo),
-              hi: self.0.hi.simd_le(rhs.0.hi),
-            })
+            by_halves!(i32x4::simd_le, self, rhs)
           }
         }
     }
@@ -71,10 +62,7 @@ impl i32x8 {
           if #[cfg(target_feature="avx2")] {
             !self.simd_lt(rhs)
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ge(rhs.0.lo),
-              hi: self.0.hi.simd_ge(rhs.0.hi),
-            })
+            by_halves!(i32x4::simd_ge, self, rhs)
           }
         }
     }
@@ -130,10 +118,7 @@ impl i32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_max_epi32(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.max(rhs.0.lo),
-              hi: self.0.hi.max(rhs.0.hi),
-            })
+            by_halves!(i32x4::max, self, rhs)
           }
         }
     }
@@ -144,10 +129,7 @@ impl i32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_min_epi32(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.min(rhs.0.lo),
-              hi: self.0.hi.min(rhs.0.hi),
-            })
+            by_halves!(i32x4::min, self, rhs)
           }
         }
     }
@@ -203,10 +185,7 @@ impl i32x8 {
             // If overflow occurs return `MAX` if positive or `MIN` if negative.
             overflow.select(Self::MAX ^ negative, result)
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_add(rhs.0.lo),
-              hi: self.0.hi.saturating_add(rhs.0.hi),
-            })
+            by_halves!(i32x4::saturating_add, self, rhs)
           }
         }
     }
@@ -222,10 +201,7 @@ impl i32x8 {
             // If overflow occurs return `MAX` if positive or `MIN` if negative.
             overflow.select(Self::MAX ^ negative, result)
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_sub(rhs.0.lo),
-              hi: self.0.hi.saturating_sub(rhs.0.hi),
-            })
+            by_halves!(i32x4::saturating_sub, self, rhs)
           }
         }
     }
@@ -318,10 +294,7 @@ impl i32x8 {
 
             Self(_mm256_unpackhi_epi64(ll_hh_1, ll_hh_2))
           } else {
-            let [self_a, self_b] = cast::<i32x8, [i32x4; 2]>(self);
-            let [rhs_a, rhs_b] = cast::<i32x8, [i32x4; 2]>(rhs);
-
-            cast([self_a.mul_keep_high(rhs_a), self_b.mul_keep_high(rhs_b)])
+            by_halves!(i32x4::mul_keep_high, self, rhs)
           }
         }
     }
