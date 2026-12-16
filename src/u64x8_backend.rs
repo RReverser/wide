@@ -25,10 +25,7 @@ impl u64x8 {
               _mm512_set1_epi64(-1),
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_eq(rhs.0.lo),
-              hi: self.0.hi.simd_eq(rhs.0.hi),
-            })
+            by_halves!(u64x4::simd_eq, self, rhs)
           }
         }
     }
@@ -42,10 +39,7 @@ impl u64x8 {
               _mm512_set1_epi64(-1),
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ne(rhs.0.lo),
-              hi: self.0.hi.simd_ne(rhs.0.hi),
-            })
+            by_halves!(u64x4::simd_ne, self, rhs)
           }
         }
     }
@@ -59,10 +53,7 @@ impl u64x8 {
               _mm512_set1_epi64(-1),
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_lt(rhs.0.lo),
-              hi: self.0.hi.simd_lt(rhs.0.hi),
-            })
+            by_halves!(u64x4::simd_lt, self, rhs)
           }
         }
     }
@@ -76,10 +67,7 @@ impl u64x8 {
               _mm512_set1_epi64(-1),
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_gt(rhs.0.lo),
-              hi: self.0.hi.simd_gt(rhs.0.hi),
-            })
+            by_halves!(u64x4::simd_gt, self, rhs)
           }
         }
     }
@@ -93,10 +81,7 @@ impl u64x8 {
               _mm512_set1_epi64(-1),
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_le(rhs.0.lo),
-              hi: self.0.hi.simd_le(rhs.0.hi),
-            })
+            by_halves!(u64x4::simd_le, self, rhs)
           }
         }
     }
@@ -110,10 +95,7 @@ impl u64x8 {
               _mm512_set1_epi64(-1),
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ge(rhs.0.lo),
-              hi: self.0.hi.simd_ge(rhs.0.hi),
-            })
+            by_halves!(u64x4::simd_ge, self, rhs)
           }
         }
     }
@@ -460,10 +442,7 @@ impl u64x8 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_add_epi64(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo + rhs.0.lo,
-              hi: self.0.hi + rhs.0.hi,
-            })
+            by_halves!(u64x4::add_backend, self, rhs)
           }
         }
     }
@@ -474,10 +453,7 @@ impl u64x8 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_sub_epi64(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo - rhs.0.lo,
-              hi: self.0.hi - rhs.0.hi,
-            })
+            by_halves!(u64x4::sub_backend, self, rhs)
           }
         }
     }
@@ -499,7 +475,7 @@ impl u64x8 {
               arr1[7].wrapping_mul(arr2[7]),
             ])
           } else {
-            Self(Inner { lo: self.0.lo * rhs.0.lo, hi: self.0.hi * rhs.0.hi })
+            by_halves!(u64x4::mul_backend, self, rhs)
           }
         }
     }
@@ -510,10 +486,7 @@ impl u64x8 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_and_si512(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo & rhs.0.lo,
-              hi: self.0.hi & rhs.0.hi,
-            })
+            by_halves!(u64x4::bitand_backend, self, rhs)
           }
         }
     }
@@ -524,10 +497,7 @@ impl u64x8 {
         if #[cfg(target_feature="avx512f")] {
             Self(_mm512_or_si512(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo | rhs.0.lo,
-              hi: self.0.hi | rhs.0.hi,
-            })
+            by_halves!(u64x4::bitor_backend, self, rhs)
           }
         }
     }
@@ -538,10 +508,7 @@ impl u64x8 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_xor_si512(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo ^ rhs.0.lo,
-              hi: self.0.hi ^ rhs.0.hi,
-            })
+            by_halves!(u64x4::bitxor_backend, self, rhs)
           }
         }
     }
@@ -645,10 +612,7 @@ impl u64x8 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_max_epu64(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.max(rhs.0.lo),
-              hi: self.0.hi.max(rhs.0.hi),
-            })
+            by_halves!(u64x4::max, self, rhs)
           }
         }
     }
@@ -659,10 +623,7 @@ impl u64x8 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_min_epu64(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.min(rhs.0.lo),
-              hi: self.0.hi.min(rhs.0.hi),
-            })
+            by_halves!(u64x4::min, self, rhs)
           }
         }
     }
@@ -744,10 +705,7 @@ impl u64x8 {
             // Return `MAX` (all bits set) if overflow occurs.
             result | overflow
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_add(rhs.0.lo),
-              hi: self.0.hi.saturating_add(rhs.0.hi),
-            })
+            by_halves!(u64x4::saturating_add, self, rhs)
           }
         }
     }
@@ -761,10 +719,7 @@ impl u64x8 {
             // Return `0` (no bits set) if overflow occurs.
             result & no_overflow
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_sub(rhs.0.lo),
-              hi: self.0.hi.saturating_sub(rhs.0.hi),
-            })
+            by_halves!(u64x4::saturating_sub, self, rhs)
           }
         }
     }
@@ -872,10 +827,7 @@ impl u64x8 {
               (arr1[7] as u128 * arr2[7] as u128 >> 64) as u64,
             ])
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_keep_high(rhs.0.lo),
-              hi: self.0.hi.mul_keep_high(rhs.0.hi),
-            })
+            by_halves!(u64x4::mul_keep_high, self, rhs)
           }
         }
     }

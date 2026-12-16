@@ -22,10 +22,7 @@ impl u8x32 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_cmpeq_epi8(self.0,rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_eq(rhs.0.lo),
-              hi: self.0.hi.simd_eq(rhs.0.hi),
-            })
+            by_halves!(u8x16::simd_eq, self, rhs)
           }
         }
     }
@@ -36,10 +33,7 @@ impl u8x32 {
           if #[cfg(target_feature="avx2")] {
             !self.simd_eq(rhs)
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ne(rhs.0.lo),
-              hi: self.0.hi.simd_ne(rhs.0.hi),
-            })
+            by_halves!(u8x16::simd_ne, self, rhs)
           }
         }
     }
@@ -54,7 +48,7 @@ impl u8x32 {
             let rhs_i8 = (rhs ^ offset).0;
             Self(_mm256_cmpgt_epi8(rhs_i8, self_i8))
           } else {
-            Self(Inner { lo: self.0.lo.simd_lt(rhs.0.lo), hi: self.0.hi.simd_lt(rhs.0.hi) })
+            by_halves!(u8x16::simd_lt, self, rhs)
           }
         }
     }
@@ -69,7 +63,7 @@ impl u8x32 {
             let rhs_i8 = (rhs ^ offset).0;
             Self(_mm256_cmpgt_epi8(self_i8,rhs_i8))
           } else {
-            Self(Inner { lo: self.0.lo.simd_gt(rhs.0.lo), hi: self.0.hi.simd_gt(rhs.0.hi) })
+            by_halves!(u8x16::simd_gt, self, rhs)
           }
         }
     }
@@ -85,7 +79,7 @@ impl u8x32 {
             let gt_mask = Self(_mm256_cmpgt_epi8(self_i8,rhs_i8));
             gt_mask ^ Self::splat(0xFF)
           } else {
-            Self(Inner { lo: self.0.lo.simd_le(rhs.0.lo), hi: self.0.hi.simd_le(rhs.0.hi) })
+            by_halves!(u8x16::simd_le, self, rhs)
           }
         }
     }
@@ -101,7 +95,7 @@ impl u8x32 {
             let lt_mask = Self(_mm256_cmpgt_epi8(rhs_i8, self_i8));
             lt_mask ^ Self::splat(0xFF)
           } else {
-            Self(Inner { lo: self.0.lo.simd_ge(rhs.0.lo), hi: self.0.hi.simd_ge(rhs.0.hi) })
+            by_halves!(u8x16::simd_ge, self, rhs)
           }
         }
     }
@@ -530,10 +524,7 @@ impl u8x32 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_add_epi8(self.0,rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo + rhs.0.lo,
-              hi: self.0.hi + rhs.0.hi,
-            })
+            by_halves!(u8x16::add_backend, self, rhs)
           }
         }
     }
@@ -544,10 +535,7 @@ impl u8x32 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_sub_epi8(self.0,rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo - rhs.0.lo,
-              hi: self.0.hi - rhs.0.hi,
-            })
+            by_halves!(u8x16::sub_backend, self, rhs)
           }
         }
     }
@@ -557,9 +545,7 @@ impl u8x32 {
         // For x86, this technically can be done explicitly by converting to `i16`
         // then converting back after multiplication, but that may not actually be
         // faster than auto-vectorization.
-        let [self_a, self_b]: [u8x16; 2] = cast(self);
-        let [rhs_a, rhs_b]: [u8x16; 2] = cast(rhs);
-        cast([self_a * rhs_a, self_b * rhs_b])
+        by_halves!(u8x16::mul_backend, self, rhs)
     }
 
     #[inline]
@@ -568,10 +554,7 @@ impl u8x32 {
           if #[cfg(target_feature="avx2")] {
               Self(_mm256_and_si256(self.0,rhs.0))
           } else {
-              Self(Inner {
-                lo: self.0.lo & rhs.0.lo,
-                hi: self.0.hi & rhs.0.hi,
-              })
+              by_halves!(u8x16::bitand_backend, self, rhs)
           }
         }
     }
@@ -582,10 +565,7 @@ impl u8x32 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_or_si256(self.0,rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo | rhs.0.lo,
-              hi: self.0.hi | rhs.0.hi,
-            })
+            by_halves!(u8x16::bitor_backend, self, rhs)
           }
         }
     }
@@ -596,10 +576,7 @@ impl u8x32 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_xor_si256(self.0,rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo ^ rhs.0.lo,
-              hi: self.0.hi ^ rhs.0.hi,
-            })
+            by_halves!(u8x16::bitxor_backend, self, rhs)
           }
         }
     }
@@ -697,10 +674,7 @@ impl u8x32 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_max_epu8(self.0,rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.max(rhs.0.lo),
-              hi: self.0.hi.max(rhs.0.hi),
-            })
+            by_halves!(u8x16::max, self, rhs)
           }
         }
     }
@@ -711,10 +685,7 @@ impl u8x32 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_min_epu8(self.0,rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.min(rhs.0.lo),
-              hi: self.0.hi.min(rhs.0.hi),
-            })
+            by_halves!(u8x16::min, self, rhs)
           }
         }
     }
@@ -793,10 +764,7 @@ impl u8x32 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_adds_epu8(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_add(rhs.0.lo),
-              hi: self.0.hi.saturating_add(rhs.0.hi),
-            })
+            by_halves!(u8x16::saturating_add, self, rhs)
           }
         }
     }
@@ -807,10 +775,7 @@ impl u8x32 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_subs_epu8(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_sub(rhs.0.lo),
-              hi: self.0.hi.saturating_sub(rhs.0.hi),
-            })
+            by_halves!(u8x16::saturating_sub, self, rhs)
           }
         }
     }
@@ -854,10 +819,7 @@ impl u8x32 {
         // x86 has no `_mm256_mul_epu8` intrinsic so there is no `avx2`
         // optimization.
 
-        let [self_a, self_b] = cast::<u8x32, [u8x16; 2]>(self);
-        let [rhs_a, rhs_b] = cast::<u8x32, [u8x16; 2]>(rhs);
-
-        cast([self_a.mul_keep_high(rhs_a), self_b.mul_keep_high(rhs_b)])
+        by_halves!(u8x16::mul_keep_high, self, rhs)
     }
 }
 }

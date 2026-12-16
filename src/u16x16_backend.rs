@@ -22,10 +22,7 @@ impl u16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_cmpeq_epi16(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_eq(rhs.0.lo),
-              hi: self.0.hi.simd_eq(rhs.0.hi),
-            })
+            by_halves!(u16x8::simd_eq, self, rhs)
           }
         }
     }
@@ -36,10 +33,7 @@ impl u16x16 {
           if #[cfg(target_feature="avx2")] {
             !self.simd_eq(rhs)
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ne(rhs.0.lo),
-              hi: self.0.hi.simd_ne(rhs.0.hi),
-            })
+            by_halves!(u16x8::simd_ne, self, rhs)
           }
         }
     }
@@ -61,10 +55,7 @@ impl u16x16 {
 
             Self(mask)
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_gt(rhs.0.lo),
-              hi: self.0.hi.simd_gt(rhs.0.hi),
-            })
+            by_halves!(u16x8::simd_gt, self, rhs)
           }
         }
     }
@@ -75,10 +66,7 @@ impl u16x16 {
           if #[cfg(target_feature="avx2")] {
             !self.simd_gt(rhs)
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_le(rhs.0.lo),
-              hi: self.0.hi.simd_le(rhs.0.hi),
-            })
+            by_halves!(u16x8::simd_le, self, rhs)
           }
         }
     }
@@ -89,10 +77,7 @@ impl u16x16 {
           if #[cfg(target_feature="avx2")] {
             !self.simd_lt(rhs)
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ge(rhs.0.lo),
-              hi: self.0.hi.simd_ge(rhs.0.hi),
-            })
+            by_halves!(u16x8::simd_ge, self, rhs)
           }
         }
     }
@@ -474,10 +459,7 @@ impl u16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_add_epi16(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo + rhs.0.lo,
-              hi: self.0.hi + rhs.0.hi,
-            })
+            by_halves!(u16x8::add_backend, self, rhs)
           }
         }
     }
@@ -488,10 +470,7 @@ impl u16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_sub_epi16(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo - rhs.0.lo,
-              hi: self.0.hi - rhs.0.hi,
-            })
+            by_halves!(u16x8::sub_backend, self, rhs)
           }
         }
     }
@@ -503,10 +482,7 @@ impl u16x16 {
             // non-widening multiplication is the same for unsigned and signed
             Self(_mm256_mullo_epi16(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo * rhs.0.lo,
-              hi: self.0.hi * rhs.0.hi,
-            })
+            by_halves!(u16x8::mul_backend, self, rhs)
           }
         }
     }
@@ -517,10 +493,7 @@ impl u16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_and_si256(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo & rhs.0.lo,
-              hi: self.0.hi & rhs.0.hi,
-            })
+            by_halves!(u16x8::bitand_backend, self, rhs)
           }
         }
     }
@@ -531,10 +504,7 @@ impl u16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_or_si256(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo | rhs.0.lo,
-              hi: self.0.hi | rhs.0.hi,
-            })
+            by_halves!(u16x8::bitor_backend, self, rhs)
           }
         }
     }
@@ -545,10 +515,7 @@ impl u16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_xor_si256(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo ^ rhs.0.lo,
-              hi: self.0.hi ^ rhs.0.hi,
-            })
+            by_halves!(u16x8::bitxor_backend, self, rhs)
           }
         }
     }
@@ -652,10 +619,7 @@ impl u16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_max_epu16(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.max(rhs.0.lo),
-              hi: self.0.hi.max(rhs.0.hi),
-            })
+            by_halves!(u16x8::max, self, rhs)
           }
         }
     }
@@ -666,10 +630,7 @@ impl u16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_min_epu16(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.min(rhs.0.lo),
-              hi: self.0.hi.min(rhs.0.hi),
-            })
+            by_halves!(u16x8::min, self, rhs)
           }
         }
     }
@@ -748,10 +709,7 @@ impl u16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_adds_epu16(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_add(rhs.0.lo),
-              hi: self.0.hi.saturating_add(rhs.0.hi),
-            })
+            by_halves!(u16x8::saturating_add, self, rhs)
           }
         }
     }
@@ -762,10 +720,7 @@ impl u16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_subs_epu16(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_sub(rhs.0.lo),
-              hi: self.0.hi.saturating_sub(rhs.0.hi),
-            })
+            by_halves!(u16x8::saturating_sub, self, rhs)
           }
         }
     }
@@ -809,10 +764,7 @@ impl u16x16 {
         // x86 has no `_mm256_mul_epu16` intrinsic so there is no `avx2`
         // optimization.
 
-        let [self_a, self_b] = cast::<u16x16, [u16x8; 2]>(self);
-        let [rhs_a, rhs_b] = cast::<u16x16, [u16x8; 2]>(rhs);
-
-        cast([self_a.mul_keep_high(rhs_a), self_b.mul_keep_high(rhs_b)])
+        by_halves!(u16x8::mul_keep_high, self, rhs)
     }
 }
 }

@@ -22,10 +22,7 @@ impl u32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_cmpeq_epi32(self.0, rhs.0 ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_eq(rhs.0.lo),
-              hi: self.0.hi.simd_eq(rhs.0.hi),
-            })
+            by_halves!(u32x4::simd_eq, self, rhs)
           }
         }
     }
@@ -36,10 +33,7 @@ impl u32x8 {
           if #[cfg(target_feature="avx2")] {
             !self.simd_eq(rhs)
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ne(rhs.0.lo),
-              hi: self.0.hi.simd_ne(rhs.0.hi),
-            })
+            by_halves!(u32x4::simd_ne, self, rhs)
           }
         }
     }
@@ -58,10 +52,7 @@ impl u32x8 {
             let highbit = u32x8::splat(1 << 31);
             Self(_mm256_cmpgt_epi32((self ^ highbit).0, (rhs ^ highbit).0 ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_gt(rhs.0.lo),
-              hi: self.0.hi.simd_gt(rhs.0.hi),
-            })
+            by_halves!(u32x4::simd_gt, self, rhs)
           }
         }
     }
@@ -487,10 +478,7 @@ impl u32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_add_epi32(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo + rhs.0.lo,
-              hi: self.0.hi + rhs.0.hi,
-            })
+            by_halves!(u32x4::add_backend, self, rhs)
           }
         }
     }
@@ -501,10 +489,7 @@ impl u32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_sub_epi32(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo - rhs.0.lo,
-              hi: self.0.hi - rhs.0.hi,
-            })
+            by_halves!(u32x4::sub_backend, self, rhs)
           }
         }
     }
@@ -515,10 +500,7 @@ impl u32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_mullo_epi32(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo * rhs.0.lo,
-              hi: self.0.hi * rhs.0.hi,
-            })
+            by_halves!(u32x4::mul_backend, self, rhs)
           }
         }
     }
@@ -529,10 +511,7 @@ impl u32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_and_si256(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo & rhs.0.lo,
-              hi: self.0.hi & rhs.0.hi,
-            })
+            by_halves!(u32x4::bitand_backend, self, rhs)
           }
         }
     }
@@ -543,10 +522,7 @@ impl u32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_or_si256(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo | rhs.0.lo,
-              hi: self.0.hi | rhs.0.hi,
-            })
+            by_halves!(u32x4::bitor_backend, self, rhs)
           }
         }
     }
@@ -557,10 +533,7 @@ impl u32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_xor_si256(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo ^ rhs.0.lo,
-              hi: self.0.hi ^ rhs.0.hi,
-            })
+            by_halves!(u32x4::bitxor_backend, self, rhs)
           }
         }
     }
@@ -664,10 +637,7 @@ impl u32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_max_epu32(self.0, rhs.0 ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.max(rhs.0.lo),
-              hi: self.0.hi.max(rhs.0.hi),
-            })
+            by_halves!(u32x4::max, self, rhs)
           }
         }
     }
@@ -678,10 +648,7 @@ impl u32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_min_epu32(self.0, rhs.0 ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.min(rhs.0.lo),
-              hi: self.0.hi.min(rhs.0.hi),
-            })
+            by_halves!(u32x4::min, self, rhs)
           }
         }
     }
@@ -763,10 +730,7 @@ impl u32x8 {
             // Return `MAX` (all bits set) if overflow occurs.
             result | overflow
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_add(rhs.0.lo),
-              hi: self.0.hi.saturating_add(rhs.0.hi),
-            })
+            by_halves!(u32x4::saturating_add, self, rhs)
           }
         }
     }
@@ -780,10 +744,7 @@ impl u32x8 {
             // Return `0` (no bits set) if overflow occurs.
             result & no_overflow
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_sub(rhs.0.lo),
-              hi: self.0.hi.saturating_sub(rhs.0.hi),
-            })
+            by_halves!(u32x4::saturating_sub, self, rhs)
           }
         }
     }
@@ -859,10 +820,7 @@ impl u32x8 {
 
             cast([r1[1], r1[3], r1[5], r1[7], r2[1], r2[3], r2[5], r2[7]])
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_keep_high(rhs.0.lo),
-              hi: self.0.hi.mul_keep_high(rhs.0.hi),
-            })
+            by_halves!(u32x4::mul_keep_high, self, rhs)
           }
         }
     }

@@ -30,10 +30,7 @@ impl i8x64 {
               _mm512_set1_epi8(-1),
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_gt(rhs.0.lo),
-              hi: self.0.hi.simd_gt(rhs.0.hi),
-            })
+            by_halves!(i8x32::simd_gt, self, rhs)
           }
         }
     }
@@ -47,10 +44,7 @@ impl i8x64 {
               _mm512_set1_epi8(-1),
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_le(rhs.0.lo),
-              hi: self.0.hi.simd_le(rhs.0.hi),
-            })
+            by_halves!(i8x32::simd_le, self, rhs)
           }
         }
     }
@@ -64,10 +58,7 @@ impl i8x64 {
               _mm512_set1_epi8(-1),
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ge(rhs.0.lo),
-              hi: self.0.hi.simd_ge(rhs.0.hi),
-            })
+            by_halves!(i8x32::simd_ge, self, rhs)
           }
         }
     }
@@ -98,10 +89,7 @@ impl i8x64 {
           if #[cfg(target_feature="avx512bw")] {
             Self(_mm512_max_epi8(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.max(rhs.0.lo),
-              hi: self.0.hi.max(rhs.0.hi),
-            })
+            by_halves!(i8x32::max, self, rhs)
           }
         }
     }
@@ -112,10 +100,7 @@ impl i8x64 {
           if #[cfg(target_feature="avx512bw")] {
             Self(_mm512_min_epi8(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.min(rhs.0.lo),
-              hi: self.0.hi.min(rhs.0.hi),
-            })
+            by_halves!(i8x32::min, self, rhs)
           }
         }
     }
@@ -154,10 +139,7 @@ impl i8x64 {
           if #[cfg(target_feature="avx512bw")] {
             Self(_mm512_adds_epi8(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_add(rhs.0.lo),
-              hi: self.0.hi.saturating_add(rhs.0.hi),
-            })
+            by_halves!(i8x32::saturating_add, self, rhs)
           }
         }
     }
@@ -168,10 +150,7 @@ impl i8x64 {
           if #[cfg(target_feature="avx512bw")] {
             Self(_mm512_subs_epi8(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_sub(rhs.0.lo),
-              hi: self.0.hi.saturating_sub(rhs.0.hi),
-            })
+            by_halves!(i8x32::saturating_sub, self, rhs)
           }
         }
     }
@@ -206,10 +185,7 @@ impl i8x64 {
         // There is no `_mm512_mulhi_epi8` intrinsic, so there is no `avx512bw`
         // optimization.
 
-        let [self_a, self_b] = cast::<i8x64, [i8x32; 2]>(self);
-        let [rhs_a, rhs_b] = cast::<i8x64, [i8x32; 2]>(rhs);
-
-        cast([self_a.mul_keep_high(rhs_a), self_b.mul_keep_high(rhs_b)])
+        by_halves!(i8x32::mul_keep_high, self, rhs)
     }
 }
 }
