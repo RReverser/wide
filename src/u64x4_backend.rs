@@ -22,10 +22,7 @@ impl u64x4 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_cmpeq_epi64(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_eq(rhs.0.lo),
-              hi: self.0.hi.simd_eq(rhs.0.hi),
-            })
+            by_halves!(u64x2, simd_eq, self, rhs)
           }
         }
     }
@@ -36,10 +33,7 @@ impl u64x4 {
           if #[cfg(target_feature="avx2")] {
             !self.simd_eq(rhs)
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ne(rhs.0.lo),
-              hi: self.0.hi.simd_ne(rhs.0.hi),
-            })
+            by_halves!(u64x2, simd_ne, self, rhs)
           }
         }
     }
@@ -58,10 +52,7 @@ impl u64x4 {
             let highbit = u64x4::splat(1 << 63);
             Self(_mm256_cmpgt_epi64((self ^ highbit).0, (rhs ^ highbit).0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_gt(rhs.0.lo),
-              hi: self.0.hi.simd_gt(rhs.0.hi),
-            })
+            by_halves!(u64x2, simd_gt, self, rhs)
           }
         }
     }
@@ -72,10 +63,7 @@ impl u64x4 {
           if #[cfg(target_feature="avx2")] {
             !self.simd_gt(rhs)
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_le(rhs.0.lo),
-              hi: self.0.hi.simd_le(rhs.0.hi),
-            })
+            by_halves!(u64x2, simd_le, self, rhs)
           }
         }
     }
@@ -86,10 +74,7 @@ impl u64x4 {
           if #[cfg(target_feature="avx2")] {
             !self.simd_lt(rhs)
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ge(rhs.0.lo),
-              hi: self.0.hi.simd_ge(rhs.0.hi),
-            })
+            by_halves!(u64x2, simd_ge, self, rhs)
           }
         }
     }
@@ -738,10 +723,7 @@ impl u64x4 {
             // Return `MAX` (all bits set) if overflow occurs.
             result | overflow
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_add(rhs.0.lo),
-              hi: self.0.hi.saturating_add(rhs.0.hi),
-            })
+            by_halves!(u64x2, saturating_add, self, rhs)
           }
         }
     }
@@ -755,10 +737,7 @@ impl u64x4 {
             // Return `0` (no bits set) if overflow occurs.
             result & no_overflow
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_sub(rhs.0.lo),
-              hi: self.0.hi.saturating_sub(rhs.0.hi),
-            })
+            by_halves!(u64x2, saturating_sub, self, rhs)
           }
         }
     }
@@ -833,10 +812,7 @@ impl u64x4 {
               (arr1[3] as u128 * arr2[3] as u128 >> 64) as u64,
             ])
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_keep_high(rhs.0.lo),
-              hi: self.0.hi.mul_keep_high(rhs.0.hi),
-            })
+            by_halves!(u64x2, mul_keep_high, self, rhs)
           }
         }
     }

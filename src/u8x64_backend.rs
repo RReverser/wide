@@ -25,10 +25,7 @@ impl u8x64 {
               _mm512_set1_epi8(-1),
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_eq(rhs.0.lo),
-              hi: self.0.hi.simd_eq(rhs.0.hi),
-            })
+            by_halves!(u8x32, simd_eq, self, rhs)
           }
         }
     }
@@ -42,10 +39,7 @@ impl u8x64 {
               _mm512_set1_epi8(-1),
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ne(rhs.0.lo),
-              hi: self.0.hi.simd_ne(rhs.0.hi),
-            })
+            by_halves!(u8x32, simd_ne, self, rhs)
           }
         }
     }
@@ -745,10 +739,7 @@ impl u8x64 {
           if #[cfg(target_feature="avx512bw")] {
             Self(_mm512_max_epu8(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.max(rhs.0.lo),
-              hi: self.0.hi.max(rhs.0.hi),
-            })
+            by_halves!(u8x32, max, self, rhs)
           }
         }
     }
@@ -759,10 +750,7 @@ impl u8x64 {
           if #[cfg(target_feature="avx512bw")] {
             Self(_mm512_min_epu8(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.min(rhs.0.lo),
-              hi: self.0.hi.min(rhs.0.hi),
-            })
+            by_halves!(u8x32, min, self, rhs)
           }
         }
     }
@@ -829,10 +817,7 @@ impl u8x64 {
           if #[cfg(target_feature="avx512bw")] {
             Self(_mm512_adds_epu8(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_add(rhs.0.lo),
-              hi: self.0.hi.saturating_add(rhs.0.hi),
-            })
+            by_halves!(u8x32, saturating_add, self, rhs)
           }
         }
     }
@@ -843,10 +828,7 @@ impl u8x64 {
           if #[cfg(target_feature="avx512bw")] {
             Self(_mm512_subs_epu8(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_sub(rhs.0.lo),
-              hi: self.0.hi.saturating_sub(rhs.0.hi),
-            })
+            by_halves!(u8x32, saturating_sub, self, rhs)
           }
         }
     }

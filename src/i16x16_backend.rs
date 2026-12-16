@@ -22,10 +22,7 @@ impl i16x16 {
           if #[cfg(target_feature="avx2")] {
             !Self(_mm256_xor_si256(_mm256_cmpgt_epi16(self.0, rhs.0), _mm256_cmpeq_epi16(self.0,rhs.0)))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_lt(rhs.0.lo),
-              hi: self.0.hi.simd_lt(rhs.0.hi),
-            })
+            by_halves!(i16x8, simd_lt, self, rhs)
           }
         }
     }
@@ -36,10 +33,7 @@ impl i16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_cmpgt_epi16(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_gt(rhs.0.lo),
-              hi: self.0.hi.simd_gt(rhs.0.hi),
-            })
+            by_halves!(i16x8, simd_gt, self, rhs)
           }
         }
     }
@@ -50,10 +44,7 @@ impl i16x16 {
           if #[cfg(target_feature="avx2")] {
             !self.simd_gt(rhs)
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_le(rhs.0.lo),
-              hi: self.0.hi.simd_le(rhs.0.hi),
-            })
+            by_halves!(i16x8, simd_le, self, rhs)
           }
         }
     }
@@ -64,10 +55,7 @@ impl i16x16 {
           if #[cfg(target_feature="avx2")] {
             !self.simd_lt(rhs)
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ge(rhs.0.lo),
-              hi: self.0.hi.simd_ge(rhs.0.hi),
-            })
+            by_halves!(i16x8, simd_ge, self, rhs)
           }
         }
     }
@@ -115,10 +103,7 @@ impl i16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_max_epi16(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.max(rhs.0.lo),
-              hi: self.0.hi.max(rhs.0.hi),
-            })
+            by_halves!(i16x8, max, self, rhs)
           }
         }
     }
@@ -129,10 +114,7 @@ impl i16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_min_epi16(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.min(rhs.0.lo),
-              hi: self.0.hi.min(rhs.0.hi),
-            })
+            by_halves!(i16x8, min, self, rhs)
           }
         }
     }
@@ -185,10 +167,7 @@ impl i16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_adds_epi16(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_add(rhs.0.lo),
-              hi: self.0.hi.saturating_add(rhs.0.hi),
-            })
+            by_halves!(i16x8, saturating_add, self, rhs)
           }
         }
     }
@@ -199,10 +178,7 @@ impl i16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_subs_epi16(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_sub(rhs.0.lo),
-              hi: self.0.hi.saturating_sub(rhs.0.hi),
-            })
+            by_halves!(i16x8, saturating_sub, self, rhs)
           }
         }
     }
@@ -411,10 +387,7 @@ impl i16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_mulhrs_epi16(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_scale_round(rhs.0.lo),
-              hi: self.0.hi.mul_scale_round(rhs.0.hi),
-            })
+            by_halves!(i16x8, mul_scale_round, self, rhs)
           }
         }
     }

@@ -42,10 +42,7 @@ impl i32x16 {
               _mm512_set1_epi32(-1)
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_gt(rhs.0.lo),
-              hi: self.0.hi.simd_gt(rhs.0.hi),
-            })
+            by_halves!(i32x8, simd_gt, self, rhs)
           }
         }
     }
@@ -59,10 +56,7 @@ impl i32x16 {
               _mm512_set1_epi32(-1)
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_le(rhs.0.lo),
-              hi: self.0.hi.simd_le(rhs.0.hi),
-            })
+            by_halves!(i32x8, simd_le, self, rhs)
           }
         }
     }
@@ -76,10 +70,7 @@ impl i32x16 {
               _mm512_set1_epi32(-1)
             ))
           } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ge(rhs.0.lo),
-              hi: self.0.hi.simd_ge(rhs.0.hi),
-            })
+            by_halves!(i32x8, simd_ge, self, rhs)
           }
         }
     }
@@ -127,10 +118,7 @@ impl i32x16 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_max_epi32(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.max(rhs.0.lo),
-              hi: self.0.hi.max(rhs.0.hi),
-            })
+            by_halves!(i32x8, max, self, rhs)
           }
         }
     }
@@ -141,10 +129,7 @@ impl i32x16 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_min_epi32(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.min(rhs.0.lo),
-              hi: self.0.hi.min(rhs.0.hi),
-            })
+            by_halves!(i32x8, min, self, rhs)
           }
         }
     }
@@ -200,10 +185,7 @@ impl i32x16 {
             // If overflow occurs return `MAX` if positive or `MIN` if negative.
             overflow.select(Self::MAX ^ negative, result)
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_add(rhs.0.lo),
-              hi: self.0.hi.saturating_add(rhs.0.hi),
-            })
+            by_halves!(i32x8, saturating_add, self, rhs)
           }
         }
     }
@@ -219,10 +201,7 @@ impl i32x16 {
             // If overflow occurs return `MAX` if positive or `MIN` if negative.
             overflow.select(Self::MAX ^ negative, result)
           } else {
-            Self(Inner {
-              lo: self.0.lo.saturating_sub(rhs.0.lo),
-              hi: self.0.hi.saturating_sub(rhs.0.hi),
-            })
+            by_halves!(i32x8, saturating_sub, self, rhs)
           }
         }
     }
