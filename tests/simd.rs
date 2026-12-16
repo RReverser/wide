@@ -1003,6 +1003,47 @@ fn test_simd_ge_scalar() {
 }
 
 #[test]
+fn test_simd_compare_u64_edges() {
+    let edges = [
+        0,
+        1,
+        2,
+        u32::MAX as u64,
+        1 << 32,
+        i64::MAX as u64 - 1,
+        i64::MAX as u64,
+        1 << 63,
+        (1 << 63) + 1,
+        u64::MAX - 1,
+        u64::MAX,
+    ];
+    for left in edges {
+        for right in edges {
+            let a = u64x2::from_array([left, right]);
+            let b = u64x2::from_array([right, left]);
+            let mask = |c: bool| if c { u64::MAX } else { 0 };
+            let expect = |f: fn(&u64, &u64) -> bool| {
+                u64x2::from_array([mask(f(&left, &right)), mask(f(&right, &left))])
+            };
+            assert_eq!(a.simd_lt(b), expect(u64::lt), dbg!(left, right));
+            assert_eq!(a.simd_le(b), expect(u64::le), dbg!(left, right));
+            assert_eq!(a.simd_gt(b), expect(u64::gt), dbg!(left, right));
+            assert_eq!(a.simd_ge(b), expect(u64::ge), dbg!(left, right));
+            assert_eq!(a.min(b).to_array(), [left.min(right), right.min(left)]);
+            assert_eq!(a.max(b).to_array(), [left.max(right), right.max(left)]);
+            assert_eq!(
+                a.saturating_add(b).to_array(),
+                [left.saturating_add(right), right.saturating_add(left)]
+            );
+            assert_eq!(
+                a.saturating_sub(b).to_array(),
+                [left.saturating_sub(right), right.saturating_sub(left)]
+            );
+        }
+    }
+}
+
+#[test]
 fn test_bitselect() {
     for_simd_types!(|T: Float, N| {
         for [value, if_true, if_false] in fuzz_iter::<[[T; N]; 3]>() {

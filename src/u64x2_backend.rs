@@ -72,6 +72,14 @@ impl u64x2 {
             // no unsigned gt so inverting the high bit will get the correct result
             let highbit = u64x2::splat(1 << 63);
             Self(_mm_cmpgt_epi64((self ^ highbit).0, (rhs ^ highbit).0))
+          } else if #[cfg(target_feature="simd128")] {
+            // `i64x2_gt` on inverted high bits would be the obvious choice, but
+            // LLVM turns that back into an unsigned compare which it then
+            // scalarizes. Instead take the sign bit of the borrow of `rhs - self`:
+            // `((!rhs & self) | (!(rhs ^ self) & (rhs - self)))`.
+            let borrow = Self(v128_andnot(self.0, rhs.0))
+              | Self(v128_andnot(i64x2_sub(rhs.0, self.0), v128_xor(rhs.0, self.0)));
+            Self(i64x2_shr(borrow.0, 63))
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
             Self(vcgtq_u64(self.0, rhs.0))
           } else {
@@ -91,6 +99,8 @@ impl u64x2 {
         pick! {
           if #[cfg(target_feature="sse4.1")] {
             !self.simd_gt(rhs)
+          } else if #[cfg(target_feature="simd128")] {
+            !self.simd_gt(rhs)
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
             !self.simd_gt(rhs)
           } else {
@@ -108,6 +118,8 @@ impl u64x2 {
     pub(crate) fn simd_ge_backend(self, rhs: Self) -> Self {
         pick! {
           if #[cfg(target_feature="sse4.1")] {
+            !self.simd_lt(rhs)
+          } else if #[cfg(target_feature="simd128")] {
             !self.simd_lt(rhs)
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
             !self.simd_lt(rhs)
