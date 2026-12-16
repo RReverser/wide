@@ -628,6 +628,8 @@ impl f32x4 {
         pick! {
           if #[cfg(target_feature="sse")] {
             Self(_mm_max_ps(self.0, rhs.0))
+          } else if #[cfg(target_feature="relaxed-simd")] {
+            Self(f32x4_relaxed_max(self.0, rhs.0))
           } else if #[cfg(target_feature="simd128")] {
             Self(f32x4_pmax(self.0, rhs.0))
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
@@ -681,6 +683,8 @@ impl f32x4 {
         pick! {
           if #[cfg(target_feature="sse")] {
             Self(_mm_min_ps(self.0, rhs.0))
+          } else if #[cfg(target_feature="relaxed-simd")] {
+            Self(f32x4_relaxed_min(self.0, rhs.0))
           } else if #[cfg(target_feature="simd128")] {
             Self(f32x4_pmin(self.0, rhs.0))
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
