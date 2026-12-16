@@ -656,6 +656,9 @@ impl f64x2 {
         pick! {
           if #[cfg(all(target_arch = "aarch64", target_feature = "neon"))] {
             vmaxnmvq_f64(self.0)
+          } else if #[cfg(target_feature="simd128")] {
+            let hi = Self(u64x2_shuffle::<1, 0>(self.0, self.0));
+            f64x2_extract_lane::<0>(self.max(hi).0)
           } else {
             let self_array = self.to_array();
             self_array[0].max(self_array[1])
@@ -668,6 +671,9 @@ impl f64x2 {
         pick! {
           if #[cfg(all(target_arch = "aarch64", target_feature = "neon"))] {
             vmaxnmvq_f64(self.0)
+          } else if #[cfg(target_feature="simd128")] {
+            let hi = u64x2_shuffle::<1, 0>(self.0, self.0);
+            f64x2_extract_lane::<0>(f64x2_pmax(self.0, hi))
           } else {
             let [e0, e1] = self.to_array();
             if e0 > e1 { e0 } else { e1 }
@@ -680,6 +686,9 @@ impl f64x2 {
         pick! {
           if #[cfg(all(target_arch = "aarch64", target_feature = "neon"))] {
             vminnmvq_f64(self.0)
+          } else if #[cfg(target_feature="simd128")] {
+            let hi = Self(u64x2_shuffle::<1, 0>(self.0, self.0));
+            f64x2_extract_lane::<0>(self.min(hi).0)
           } else {
             let self_array = self.to_array();
             self_array[0].min(self_array[1])
@@ -692,6 +701,9 @@ impl f64x2 {
         pick! {
           if #[cfg(all(target_arch = "aarch64", target_feature = "neon"))] {
             vminnmvq_f64(self.0)
+          } else if #[cfg(target_feature="simd128")] {
+            let hi = u64x2_shuffle::<1, 0>(self.0, self.0);
+            f64x2_extract_lane::<0>(f64x2_pmin(self.0, hi))
           } else {
             let [e0, e1] = self.to_array();
             if e0 < e1 { e0 } else { e1 }

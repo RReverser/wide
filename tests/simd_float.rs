@@ -315,6 +315,84 @@ fn test_fast_reduce_min() {
 }
 
 #[test]
+fn test_reduce_min_max_every_lane() {
+    for_simd_types!(|T: Float, N| {
+        let values = [
+            T::NEG_INFINITY,
+            T::MIN,
+            -1.5,
+            -0.0,
+            0.0,
+            1.5,
+            T::MAX,
+            T::INFINITY,
+        ];
+
+        for a in values {
+            for b in values {
+                for i in 0..N {
+                    // `a` everywhere, except `b` in lane `i`.
+                    let mut value = [a; N];
+                    value[i] = b;
+
+                    let min = Simd::from_array(value).reduce_min();
+                    let max = Simd::from_array(value).reduce_max();
+                    assert_float_eq!(min, a.min(b), 0.0 = -0.0, dbg!(value));
+                    assert_float_eq!(max, a.max(b), 0.0 = -0.0, dbg!(value));
+
+                    let min = Simd::from_array(value).fast_reduce_min();
+                    let max = Simd::from_array(value).fast_reduce_max();
+                    assert_float_eq!(min, a.min(b), 0.0 = -0.0, dbg!(value));
+                    assert_float_eq!(max, a.max(b), 0.0 = -0.0, dbg!(value));
+
+                    // NaN in lane `i`: the other lanes win.
+                    // TODO(bug): NEON handles NaNs incorrectly here, see above.
+                    #[cfg(not(target_arch = "aarch64"))]
+                    {
+                        let mut value = [a; N];
+                        value[i] = T::NAN;
+                        assert_float_eq!(
+                            Simd::from_array(value).reduce_min(),
+                            a,
+                            0.0 = -0.0,
+                            dbg!(value)
+                        );
+                        assert_float_eq!(
+                            Simd::from_array(value).reduce_max(),
+                            a,
+                            0.0 = -0.0,
+                            dbg!(value)
+                        );
+
+                        // NaN everywhere except lane `i`: lane `i` wins.
+                        let mut value = [T::NAN; N];
+                        value[i] = b;
+                        assert_float_eq!(
+                            Simd::from_array(value).reduce_min(),
+                            b,
+                            0.0 = -0.0,
+                            dbg!(value)
+                        );
+                        assert_float_eq!(
+                            Simd::from_array(value).reduce_max(),
+                            b,
+                            0.0 = -0.0,
+                            dbg!(value)
+                        );
+                    }
+                }
+            }
+        }
+
+        #[cfg(not(target_arch = "aarch64"))]
+        {
+            assert!(Simd::from_array([T::NAN; N]).reduce_min().is_nan());
+            assert!(Simd::from_array([T::NAN; N]).reduce_max().is_nan());
+        }
+    });
+}
+
+#[test]
 fn test_midpoint() {
     for_simd_types!(|T: Float, N| {
         for [value, other] in fuzz_iter::<[[T; N]; 2]>() {
