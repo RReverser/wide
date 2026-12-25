@@ -320,7 +320,7 @@ impl u8x64 {
 
     #[inline]
     pub(crate) fn transpose_backend(data: [Self; 64]) -> [Self; 64] {
-        cast(transpose_quarters(cast(data), u8x32::transpose))
+        cast(transpose_blocks(cast(data), u8x16::transpose))
     }
 
     #[inline]

@@ -1040,6 +1040,25 @@ macro_rules! transpose_interleaved {
     }};
 }
 
+/// Transposes `4 * N` vectors made of four blocks each, given how to transpose
+/// `N` such blocks.
+#[inline(always)]
+pub fn transpose_blocks<Block: Copy, const N: usize>(
+    rows: [[[Block; 4]; N]; 4],
+    transpose: impl Fn([Block; N]) -> [Block; N],
+) -> [[[Block; 4]; N]; 4] {
+    let mut output = rows;
+    for y in 0..4 {
+        for x in 0..4 {
+            let block = transpose(from_fn(|i| rows[y][i][x]));
+            for i in 0..N {
+                output[x][i][y] = block[i];
+            }
+        }
+    }
+    output
+}
+
 /// Transposes `2 * N` vectors made of two halves each, given how to transpose
 /// `N` such halves.
 #[inline(always)]

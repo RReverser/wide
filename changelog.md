@@ -30,6 +30,9 @@
 
 ### Performance
 
+* [#442](https://github.com/Lokathor/wide/pull/442): Speed up `transpose` for
+  most 256-bit and 512-bit types
+
 * [#418](https://github.com/Lokathor/wide/pull/418): Speed up `to_bitmask` on
   `aarch64` NEON for all types except those with two 64-bit lanes
 
