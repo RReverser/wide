@@ -334,8 +334,7 @@ impl u16x16 {
 
     #[inline]
     pub(crate) fn transpose_backend(data: [Self; 16]) -> [Self; 16] {
-        // Can this be optimized?
-        transpose_lanes!(data: [u16x16; 16], [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15])
+        cast(transpose_quarters(cast(data), u16x8::transpose))
     }
 
     #[inline]

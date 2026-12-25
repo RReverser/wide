@@ -1,4 +1,7 @@
-use core::ops::{BitAnd, BitXor};
+use core::{
+    array::from_fn,
+    ops::{BitAnd, BitXor},
+};
 
 use bytemuck::cast;
 
@@ -1037,18 +1040,17 @@ macro_rules! transpose_interleaved {
     }};
 }
 
-/// Transposes a square array of vectors lane by lane, given the index of each
-/// vector.
-///
-/// This is a macro since the compiler doesn't unroll loops over 16 or more
-/// vectors.
-macro_rules! transpose_lanes {
-    ($data:ident: [$T:ident; $N:literal], [$($i:literal)*]) => {{
-        #[inline(always)]
-        fn transpose_column(data: &[$T; $N], index: usize) -> $T {
-            $T::from_array([$(data[$i].as_array()[index],)*])
-        }
-
-        [$(transpose_column(&$data, $i),)*]
-    }};
+/// Transposes `2 * N` vectors made of two halves each, given how to transpose
+/// `N` such halves.
+#[inline(always)]
+pub fn transpose_quarters<Half: Copy, const N: usize>(
+    [top, bottom]: [[[Half; 2]; N]; 2],
+    transpose: impl Fn([Half; N]) -> [Half; N],
+) -> [[[Half; 2]; N]; 2] {
+    let quarter = |rows: [[Half; 2]; N], x: usize| transpose(from_fn(|i| rows[i][x]));
+    let join = |left: [Half; N], right: [Half; N]| from_fn(|i| [left[i], right[i]]);
+    [
+        join(quarter(top, 0), quarter(bottom, 0)),
+        join(quarter(top, 1), quarter(bottom, 1)),
+    ]
 }

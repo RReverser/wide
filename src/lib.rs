@@ -282,6 +282,7 @@ mod backend_imports {
         utils::{
             add_mul_hi_lane_u32, add_mul_hi_lane_u64, add_mul_lo_lane_u32, add_mul_lo_lane_u64,
             add_mul_operand_mask_u32, add_mul_operand_mask_u64, generic_bit_blend,
+            transpose_quarters,
         },
     };
 }

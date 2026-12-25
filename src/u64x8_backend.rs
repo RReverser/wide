@@ -344,8 +344,7 @@ impl u64x8 {
           if #[cfg(target_feature="avx512f")] {
             transpose_interleaved!(data, [a b c d], [e f g h])
           } else {
-            // Can this be optimized?
-            transpose_lanes!(data: [u64x8; 8], [0 1 2 3 4 5 6 7])
+            cast(transpose_quarters(cast(data), u64x4::transpose))
           }
         }
     }

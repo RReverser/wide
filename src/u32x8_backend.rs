@@ -363,8 +363,7 @@ impl u32x8 {
             // floats have 256-bit registers without `avx2` too
             cast(f32x8::transpose(cast(data)))
           } else {
-            // possible todo: not sure that 128bit SIMD gives us a a lot of speedup here
-            transpose_lanes!(data: [u32x8; 8], [0 1 2 3 4 5 6 7])
+            cast(transpose_quarters(cast(data), u32x4::transpose))
           }
         }
     }
