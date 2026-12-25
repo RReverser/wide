@@ -525,30 +525,7 @@ impl u16x8 {
             ]
 
           } else {
-            #[inline(always)]
-            fn transpose_column(data: &[u16x8; 8], index: usize) -> u16x8 {
-              u16x8::from_array([
-                data[0].as_array()[index],
-                data[1].as_array()[index],
-                data[2].as_array()[index],
-                data[3].as_array()[index],
-                data[4].as_array()[index],
-                data[5].as_array()[index],
-                data[6].as_array()[index],
-                data[7].as_array()[index],
-              ])
-            }
-
-            [
-              transpose_column(&data, 0),
-              transpose_column(&data, 1),
-              transpose_column(&data, 2),
-              transpose_column(&data, 3),
-              transpose_column(&data, 4),
-              transpose_column(&data, 5),
-              transpose_column(&data, 6),
-              transpose_column(&data, 7),
-            ]
+            transpose_lanes!(data: [u16x8; 8], [0 1 2 3 4 5 6 7])
           }
         }
     }
