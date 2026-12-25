@@ -170,7 +170,7 @@ impl f32x8 {
     }
 
     #[inline]
-    pub(crate) fn transpose_backend(data: [f32x8; 8]) -> [f32x8; 8] {
+    pub(crate) fn transpose_backend(data: &[f32x8; 8]) -> [f32x8; 8] {
         pick! {
           if #[cfg(all(target_feature="avx", not(target_feature="avx2")))] {
             // only floats have 256-bit shuffles without `avx2`
@@ -214,7 +214,7 @@ impl f32x8 {
           } else {
             // unlike float unpacks, integer ones can use two ports since Ice Lake
             // https://uops.info/html-instr/VPUNPCKLDQ_YMM_YMM_YMM.html
-            cast(u32x8::transpose(cast(data)))
+            cast(u32x8::transpose_backend(cast_ref(data)))
           }
         }
     }

@@ -198,8 +198,8 @@ impl f64x8 {
     }
 
     #[inline]
-    pub(crate) fn transpose_backend(data: [f64x8; 8]) -> [f64x8; 8] {
-        cast(u64x8::transpose(cast(data)))
+    pub(crate) fn transpose_backend(data: &[f64x8; 8]) -> [f64x8; 8] {
+        cast(u64x8::transpose_backend(cast_ref(data)))
     }
 }
 }

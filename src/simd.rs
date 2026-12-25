@@ -1,6 +1,6 @@
 //! Defines the library's types and APIs applicable to arbitrary SIMD vectors.
 
-use bytemuck::{Pod, Zeroable, cast, pod_align_to, pod_align_to_mut};
+use bytemuck::{Pod, Zeroable, cast, cast_ref, pod_align_to, pod_align_to_mut};
 #[cfg(feature = "serde")]
 use serde_core::{Deserialize, Serialize, ser::SerializeTuple};
 
@@ -1098,7 +1098,7 @@ macro_rules! define_simd {
       #[inline]
       #[must_use]
       pub fn transpose(data: [Self; $N]) -> [Self; $N] {
-        Self::transpose_backend(data)
+        Self::transpose_backend(&data)
       }
 
       /// Converts an array to a SIMD vector.
@@ -1449,8 +1449,8 @@ macro_rules! simd_backend_signed_autofill {
         }
 
         #[inline]
-        fn transpose_backend(data: [Self; $N]) -> [Self; $N] {
-            cast($UnsignedSimd::transpose(cast::<
+        fn transpose_backend(data: &[Self; $N]) -> [Self; $N] {
+            cast($UnsignedSimd::transpose_backend(cast_ref::<
                 [$Simd; $N],
                 [$UnsignedSimd; $N],
             >(data)))

@@ -198,8 +198,8 @@ impl f32x16 {
     }
 
     #[inline]
-    pub(crate) fn transpose_backend(data: [f32x16; 16]) -> [f32x16; 16] {
-        cast(u32x16::transpose(cast(data)))
+    pub(crate) fn transpose_backend(data: &[f32x16; 16]) -> [f32x16; 16] {
+        cast(u32x16::transpose_backend(cast_ref(data)))
     }
 }
 }

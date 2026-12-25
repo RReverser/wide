@@ -424,17 +424,17 @@ impl u16x8 {
     }
 
     #[inline]
-    pub(crate) fn transpose_backend(data: [Self; 8]) -> [Self; 8] {
+    pub(crate) fn transpose_backend(data: &[Self; 8]) -> [Self; 8] {
         pick! {
           if #[cfg(target_feature="simd128")] {
             // interleaving neighbours leaves two transposes of pairs of lanes,
             // whose wider shuffles are faster in V8
-            let pairs: [[Self; 2]; 4] = cast(data);
+            let pairs: [[Self; 2]; 4] = cast(*data);
             let low = pairs.map(|[a, b]| a.interleave_low(b));
             let high = pairs.map(|[a, b]| a.interleave_high(b));
             cast([u32x4::transpose(cast(low)), u32x4::transpose(cast(high))])
           } else {
-            transpose_interleaved!(data, [a b c d], [e f g h])
+            transpose_interleaved!(*data, [a b c d], [e f g h])
           }
         }
     }

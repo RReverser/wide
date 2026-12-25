@@ -339,12 +339,12 @@ impl u64x8 {
     }
 
     #[inline]
-    pub(crate) fn transpose_backend(data: [Self; 8]) -> [Self; 8] {
+    pub(crate) fn transpose_backend(data: &[Self; 8]) -> [Self; 8] {
         pick! {
           if #[cfg(target_feature="avx512f")] {
-            transpose_interleaved!(data, [a b c d], [e f g h])
+            transpose_interleaved!(*data, [a b c d], [e f g h])
           } else {
-            cast(transpose_quarters(cast(data), u64x4::transpose))
+            cast(transpose_quarters(cast_ref(data), u64x4::transpose))
           }
         }
     }

@@ -319,7 +319,7 @@ impl u32x8 {
     }
 
     #[inline]
-    pub(crate) fn transpose_backend(data: [Self; 8]) -> [Self; 8] {
+    pub(crate) fn transpose_backend(data: &[Self; 8]) -> [Self; 8] {
         pick! {
           if #[cfg(target_feature="avx2")] {
             let a0 = _mm256_unpacklo_epi32(data[0].0, data[1].0);
@@ -361,9 +361,9 @@ impl u32x8 {
             ]
           } else if #[cfg(target_feature="avx")] {
             // floats have 256-bit registers without `avx2` too
-            cast(f32x8::transpose(cast(data)))
+            cast(f32x8::transpose_backend(cast_ref(data)))
           } else {
-            cast(transpose_quarters(cast(data), u32x4::transpose))
+            cast(transpose_quarters(cast_ref(data), u32x4::transpose))
           }
         }
     }

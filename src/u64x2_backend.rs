@@ -356,8 +356,8 @@ impl u64x2 {
     }
 
     #[inline]
-    pub(crate) fn transpose_backend(data: [Self; 2]) -> [Self; 2] {
-        let [a, b] = data;
+    pub(crate) fn transpose_backend(data: &[Self; 2]) -> [Self; 2] {
+        let [a, b] = *data;
         [a.interleave_low(b), a.interleave_high(b)]
     }
 

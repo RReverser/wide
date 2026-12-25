@@ -319,8 +319,8 @@ impl u8x64 {
     }
 
     #[inline]
-    pub(crate) fn transpose_backend(data: [Self; 64]) -> [Self; 64] {
-        cast(transpose_blocks(cast(data), u8x16::transpose))
+    pub(crate) fn transpose_backend(data: &[Self; 64]) -> [Self; 64] {
+        cast(transpose_blocks(cast_ref(data), u8x16::transpose))
     }
 
     #[inline]

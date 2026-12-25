@@ -190,8 +190,14 @@ impl f64x4 {
     }
 
     #[inline]
-    pub(crate) fn transpose_backend(data: [f64x4; 4]) -> [f64x4; 4] {
-        transpose_interleaved!(data, [a b], [c d])
+    pub(crate) fn transpose_backend(data: &[f64x4; 4]) -> [f64x4; 4] {
+        pick! {
+          if #[cfg(target_feature="avx")] {
+            transpose_interleaved!(*data, [a b], [c d])
+          } else {
+            cast(u64x4::transpose_backend(cast_ref(data)))
+          }
+        }
     }
 }
 }

@@ -1031,7 +1031,9 @@ mod tests {
 /// vectors, which leaves them in memory.
 macro_rules! transpose_interleaved {
     ($data:expr, [$($a:ident)*], [$($b:ident)*]) => {{
-        let mut data = $data;
+        // copying the array as a whole would leave it in memory
+        let [$($a,)* $($b,)*] = $data;
+        let mut data = [$($a,)* $($b,)*];
         for _ in 0..const { Self::LANES.ilog2() } {
             let [$($a,)* $($b,)*] = data;
             data = [$($a.interleave_low($b), $a.interleave_high($b),)*];
@@ -1044,10 +1046,10 @@ macro_rules! transpose_interleaved {
 /// `N` such blocks.
 #[inline(always)]
 pub fn transpose_blocks<Block: Copy, const N: usize>(
-    rows: [[[Block; 4]; N]; 4],
+    rows: &[[[Block; 4]; N]; 4],
     transpose: impl Fn([Block; N]) -> [Block; N],
 ) -> [[[Block; 4]; N]; 4] {
-    let mut output = rows;
+    let mut output = *rows;
     for y in 0..4 {
         for x in 0..4 {
             let block = transpose(from_fn(|i| rows[y][i][x]));
@@ -1063,10 +1065,10 @@ pub fn transpose_blocks<Block: Copy, const N: usize>(
 /// `N` such halves.
 #[inline(always)]
 pub fn transpose_quarters<Half: Copy, const N: usize>(
-    [top, bottom]: [[[Half; 2]; N]; 2],
+    [top, bottom]: &[[[Half; 2]; N]; 2],
     transpose: impl Fn([Half; N]) -> [Half; N],
 ) -> [[[Half; 2]; N]; 2] {
-    let quarter = |rows: [[Half; 2]; N], x: usize| transpose(from_fn(|i| rows[i][x]));
+    let quarter = |rows: &[[Half; 2]; N], x: usize| transpose(from_fn(|i| rows[i][x]));
     let join = |left: [Half; N], right: [Half; N]| from_fn(|i| [left[i], right[i]]);
     [
         join(quarter(top, 0), quarter(bottom, 0)),

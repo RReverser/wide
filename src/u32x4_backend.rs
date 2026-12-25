@@ -381,8 +381,8 @@ impl u32x4 {
     }
 
     #[inline]
-    pub(crate) fn transpose_backend(data: [Self; 4]) -> [Self; 4] {
-        transpose_interleaved!(data, [a b], [c d])
+    pub(crate) fn transpose_backend(data: &[Self; 4]) -> [Self; 4] {
+        transpose_interleaved!(*data, [a b], [c d])
     }
 
     #[inline]

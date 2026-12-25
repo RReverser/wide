@@ -528,17 +528,17 @@ impl u8x16 {
     }
 
     #[inline]
-    pub(crate) fn transpose_backend(data: [Self; 16]) -> [Self; 16] {
+    pub(crate) fn transpose_backend(data: &[Self; 16]) -> [Self; 16] {
         pick! {
           if #[cfg(target_feature="simd128")] {
             // interleaving neighbours leaves two transposes of pairs of lanes,
             // which each fit in registers
-            let pairs: [[Self; 2]; 8] = cast(data);
+            let pairs: [[Self; 2]; 8] = cast(*data);
             let low = pairs.map(|[a, b]| a.interleave_low(b));
             let high = pairs.map(|[a, b]| a.interleave_high(b));
             cast([u16x8::transpose(cast(low)), u16x8::transpose(cast(high))])
           } else {
-            transpose_interleaved!(data, [a b c d e f g h], [i j k l m n o p])
+            transpose_interleaved!(*data, [a b c d e f g h], [i j k l m n o p])
           }
         }
     }

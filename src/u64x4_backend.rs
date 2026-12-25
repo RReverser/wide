@@ -334,8 +334,15 @@ impl u64x4 {
     }
 
     #[inline]
-    pub(crate) fn transpose_backend(data: [Self; 4]) -> [Self; 4] {
-        transpose_interleaved!(data, [a b], [c d])
+    pub(crate) fn transpose_backend(data: &[Self; 4]) -> [Self; 4] {
+        pick! {
+          if #[cfg(target_feature="avx2")] {
+            transpose_interleaved!(*data, [a b], [c d])
+          } else {
+            // loads the halves separately, unlike interleaves of whole vectors
+            cast(transpose_quarters(cast_ref(data), u64x2::transpose))
+          }
+        }
     }
 
     #[inline]

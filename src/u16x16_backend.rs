@@ -333,8 +333,8 @@ impl u16x16 {
     }
 
     #[inline]
-    pub(crate) fn transpose_backend(data: [Self; 16]) -> [Self; 16] {
-        cast(transpose_quarters(cast(data), u16x8::transpose))
+    pub(crate) fn transpose_backend(data: &[Self; 16]) -> [Self; 16] {
+        cast(transpose_quarters(cast_ref(data), u16x8::transpose))
     }
 
     #[inline]

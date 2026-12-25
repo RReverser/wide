@@ -326,13 +326,13 @@ impl u16x32 {
     }
 
     #[inline]
-    pub(crate) fn transpose_backend(data: [Self; 32]) -> [Self; 32] {
+    pub(crate) fn transpose_backend(data: &[Self; 32]) -> [Self; 32] {
         pick! {
           if #[cfg(target_feature="avx2")] {
-            cast(transpose_quarters(cast(data), u16x16::transpose))
+            cast(transpose_quarters(cast_ref(data), u16x16::transpose))
           } else {
             // avoids copying arrays into and out of calls that are too large to inline
-            cast(transpose_blocks(cast(data), u16x8::transpose))
+            cast(transpose_blocks(cast_ref(data), u16x8::transpose))
           }
         }
     }

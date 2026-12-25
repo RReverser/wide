@@ -355,8 +355,8 @@ impl u8x32 {
     }
 
     #[inline]
-    pub(crate) fn transpose_backend(data: [Self; 32]) -> [Self; 32] {
-        cast(transpose_quarters(cast(data), u8x16::transpose))
+    pub(crate) fn transpose_backend(data: &[Self; 32]) -> [Self; 32] {
+        cast(transpose_quarters(cast_ref(data), u8x16::transpose))
     }
 
     #[inline]
