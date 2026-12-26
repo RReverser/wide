@@ -251,7 +251,7 @@ impl u64x2 {
     #[inline]
     pub(crate) fn shuffle_2_backend(inputs: [Self; 2], indices: u64x2) -> u64x2 {
         pick! {
-          if #[cfg(all(target_feature = "avx512f", target_feature = "avx512vl"))] {
+          if #[cfg(target_feature = "avx512vl")] {
             u64x2(_mm_permutex2var_epi64(inputs[0].0, indices.0, inputs[1].0))
           } else {
             let self_bytes = cast::<[u64x2; 2], [u8x16; 2]>(inputs);
@@ -272,7 +272,7 @@ impl u64x2 {
     #[inline]
     pub(crate) fn shuffle_wrapping_2_backend(inputs: [Self; 2], indices: u64x2) -> u64x2 {
         pick! {
-          if #[cfg(all(target_feature = "avx512f", target_feature = "avx512vl"))] {
+          if #[cfg(target_feature = "avx512vl")] {
             // `avx512` shuffle intrinsics are wrapping
             inputs.shuffle(indices)
           } else {

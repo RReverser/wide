@@ -1099,7 +1099,7 @@ impl f32x4 {
     #[inline]
     pub(crate) fn mul_add_precise_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="sse2",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm_fmadd_ps(self.0, a.0, b.0))
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))] {
             Self(vfmaq_f32(b.0, self.0, a.0))
@@ -1112,7 +1112,7 @@ impl f32x4 {
     #[inline]
     pub(crate) fn mul_add_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="sse2",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm_fmadd_ps(self.0, a.0, b.0))
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))] {
             Self(vfmaq_f32(b.0, self.0, a.0))
@@ -1127,7 +1127,7 @@ impl f32x4 {
     #[inline]
     pub(crate) fn mul_sub_precise_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="sse2",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm_fmsub_ps(self.0, a.0, b.0))
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))] {
             Self(vfmaq_f32(vnegq_f32(b.0), self.0, a.0))
@@ -1140,7 +1140,7 @@ impl f32x4 {
     #[inline]
     pub(crate) fn mul_sub_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="sse2",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm_fmsub_ps(self.0, a.0, b.0))
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))] {
             Self(vfmaq_f32(vnegq_f32(b.0), self.0, a.0))
@@ -1155,7 +1155,7 @@ impl f32x4 {
     #[inline]
     pub(crate) fn mul_neg_add_precise_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="sse2",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm_fnmadd_ps(self.0, a.0, b.0))
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))] {
             Self(vfmsq_f32(b.0, self.0, a.0))
@@ -1168,7 +1168,7 @@ impl f32x4 {
     #[inline]
     pub(crate) fn mul_neg_add_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="sse2",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm_fnmadd_ps(self.0, a.0, b.0))
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))] {
             Self(vfmsq_f32(b.0, self.0, a.0))
@@ -1183,7 +1183,7 @@ impl f32x4 {
     #[inline]
     pub(crate) fn mul_neg_sub_precise_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="sse2",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm_fnmsub_ps(self.0, a.0, b.0))
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))] {
             Self(vfmsq_f32(vnegq_f32(b.0), self.0, a.0))
@@ -1196,7 +1196,7 @@ impl f32x4 {
     #[inline]
     pub(crate) fn mul_neg_sub_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="sse2",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm_fnmsub_ps(self.0, a.0, b.0))
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))] {
             Self(vfmsq_f32(vnegq_f32(b.0), self.0, a.0))

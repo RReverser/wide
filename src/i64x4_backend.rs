@@ -292,7 +292,7 @@ impl i64x4 {
     #[allow(dead_code)]
     pub(crate) fn to_i32(self) -> i32x4 {
         pick! {
-          if #[cfg(all(target_feature = "avx512f", target_feature = "avx512vl"))] {
+          if #[cfg(target_feature = "avx512vl")] {
             i32x4(_mm256_cvtepi64_epi32(self.0))
           } else if #[cfg(all(target_feature = "neon", target_arch = "aarch64"))] {
             i32x4(vcombine_s32(vmovn_s64(self.0.lo.0), vmovn_s64(self.0.hi.0)))

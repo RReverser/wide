@@ -150,7 +150,7 @@ impl u32x8 {
     #[inline]
     pub(crate) fn shuffle_backend(self, indices: u32x8) -> Self {
         pick! {
-          if #[cfg(all(target_feature = "avx512f", target_feature = "avx512vl"))] {
+          if #[cfg(target_feature = "avx512vl")] {
             Self(_mm256_permutexvar_epi32(indices.0, self.0))
           } else if #[cfg(target_feature = "avx2")] {
             Self(_mm256_permutevar8x32_epi32(self.0, indices.0))
@@ -201,7 +201,7 @@ impl u32x8 {
     #[inline]
     pub(crate) fn shuffle_wrapping_backend(self, indices: u32x8) -> Self {
         pick! {
-          if #[cfg(all(target_feature = "avx512f", target_feature = "avx512vl"))] {
+          if #[cfg(target_feature = "avx512vl")] {
             // `avx512` shuffle intrinsics are wrapping
             self.shuffle(indices)
           } else {
@@ -213,7 +213,7 @@ impl u32x8 {
     #[inline]
     pub(crate) fn shuffle_2_backend(inputs: [Self; 2], indices: u32x8) -> u32x8 {
         pick! {
-          if #[cfg(all(target_feature = "avx512f", target_feature = "avx512vl"))] {
+          if #[cfg(target_feature = "avx512vl")] {
             u32x8(_mm256_permutex2var_epi32(inputs[0].0, indices.0, inputs[1].0))
           } else {
             let self_bytes = cast::<[u32x8; 2], [u8x32; 2]>(inputs);
@@ -234,7 +234,7 @@ impl u32x8 {
     #[inline]
     pub(crate) fn shuffle_wrapping_2_backend(inputs: [Self; 2], indices: u32x8) -> u32x8 {
         pick! {
-          if #[cfg(all(target_feature = "avx512f", target_feature = "avx512vl"))] {
+          if #[cfg(target_feature = "avx512vl")] {
             // `avx512` shuffle intrinsics are wrapping
             inputs.shuffle(indices)
           } else {
@@ -698,7 +698,7 @@ impl u32x8 {
     #[inline]
     pub(crate) fn widening_mul_backend(self, rhs: Self) -> u64x8 {
         pick! {
-          if #[cfg(all(target_feature="avx512f", target_feature="avx2"))] {
+          if #[cfg(target_feature="avx512f")] {
             const SHUFFLE_INDICES: __m512i = i64x8::from_array([0, 4, 1, 5, 2, 6, 3, 7]).0;
 
             let even_wide_mul = _mm256_mul_epu32(self.0, rhs.0);

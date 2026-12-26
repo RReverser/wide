@@ -325,7 +325,7 @@ impl u8x64 {
         32..64 = [$($HIGH_INDEX:literal),*]
       ) => {
         pick! {
-          if #[cfg(all(target_feature = "avx512f", target_feature = "avx512bw"))] {
+          if #[cfg(target_feature = "avx512bw")] {
             match INDEX {
               $($INDEX => {
                 let quarter = u8x16(_mm512_extracti32x4_epi32::<{ $INDEX / 16 }>(self.0));

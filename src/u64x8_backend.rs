@@ -154,7 +154,7 @@ impl u64x8 {
     #[inline]
     pub(crate) fn shuffle_backend(self, indices: u64x8) -> Self {
         pick! {
-          if #[cfg(all(target_feature = "avx512f"))] {
+          if #[cfg(target_feature = "avx512f")] {
             Self(_mm512_permutexvar_epi64(indices.0, self.0))
           } else {
             shuffle_by_halves!([u64x4; 2]::shuffle, self, indices)
@@ -165,7 +165,7 @@ impl u64x8 {
     #[inline]
     pub(crate) fn shuffle_zeroing_backend(self, indices: u64x8) -> Self {
         pick! {
-          if #[cfg(all(target_feature = "avx512f"))] {
+          if #[cfg(target_feature = "avx512f")] {
             self.shuffle(indices) & indices.simd_lt(8)
           } else {
             shuffle_by_halves!([u64x4; 2]::shuffle_zeroing, self, indices)
@@ -176,7 +176,7 @@ impl u64x8 {
     #[inline]
     pub(crate) fn shuffle_wrapping_backend(self, indices: u64x8) -> Self {
         pick! {
-          if #[cfg(all(target_feature = "avx512f"))] {
+          if #[cfg(target_feature = "avx512f")] {
             // `avx512` shuffle intrinsics are wrapping
             self.shuffle(indices)
           } else {
@@ -188,7 +188,7 @@ impl u64x8 {
     #[inline]
     pub(crate) fn shuffle_2_backend(inputs: [Self; 2], indices: u64x8) -> u64x8 {
         pick! {
-          if #[cfg(all(target_feature = "avx512f"))] {
+          if #[cfg(target_feature = "avx512f")] {
             u64x8(_mm512_permutex2var_epi64(inputs[0].0, indices.0, inputs[1].0))
           } else {
             inputs[0].shuffle_zeroing(indices) | inputs[1].shuffle_zeroing(indices - 8)
@@ -199,7 +199,7 @@ impl u64x8 {
     #[inline]
     pub(crate) fn shuffle_zeroing_2_backend(inputs: [Self; 2], indices: u64x8) -> u64x8 {
         pick! {
-          if #[cfg(all(target_feature = "avx512f"))] {
+          if #[cfg(target_feature = "avx512f")] {
             inputs.shuffle(indices) & indices.simd_lt(16)
           } else {
             inputs.shuffle(indices)
@@ -316,7 +316,7 @@ impl u64x8 {
         4..8 = [$($HIGH_INDEX:literal),*]
       ) => {
         pick! {
-          if #[cfg(all(target_feature = "avx512f", target_feature = "avx512bw"))] {
+          if #[cfg(target_feature = "avx512bw")] {
             match INDEX {
               $($INDEX => {
                 let quarter = u64x2(_mm512_extracti32x4_epi32::<{ $INDEX / 2 }>(self.0));

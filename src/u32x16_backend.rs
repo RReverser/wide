@@ -152,7 +152,7 @@ impl u32x16 {
     #[inline]
     pub(crate) fn shuffle_backend(self, indices: u32x16) -> Self {
         pick! {
-          if #[cfg(all(target_feature = "avx512f"))] {
+          if #[cfg(target_feature = "avx512f")] {
             Self(_mm512_permutexvar_epi32(indices.0, self.0))
           } else {
             shuffle_by_halves!([u32x8; 2]::shuffle, self, indices)
@@ -163,7 +163,7 @@ impl u32x16 {
     #[inline]
     pub(crate) fn shuffle_zeroing_backend(self, indices: u32x16) -> Self {
         pick! {
-          if #[cfg(all(target_feature = "avx512f"))] {
+          if #[cfg(target_feature = "avx512f")] {
             self.shuffle(indices) & indices.simd_lt(16)
           } else {
             shuffle_by_halves!([u32x8; 2]::shuffle_zeroing, self, indices)
@@ -174,7 +174,7 @@ impl u32x16 {
     #[inline]
     pub(crate) fn shuffle_wrapping_backend(self, indices: u32x16) -> Self {
         pick! {
-          if #[cfg(all(target_feature = "avx512f"))] {
+          if #[cfg(target_feature = "avx512f")] {
             // `avx512` shuffle intrinsics are wrapping
             self.shuffle(indices)
           } else {
@@ -186,7 +186,7 @@ impl u32x16 {
     #[inline]
     pub(crate) fn shuffle_2_backend(inputs: [Self; 2], indices: u32x16) -> u32x16 {
         pick! {
-          if #[cfg(all(target_feature = "avx512f"))] {
+          if #[cfg(target_feature = "avx512f")] {
             u32x16(_mm512_permutex2var_epi32(inputs[0].0, indices.0, inputs[1].0))
           } else {
             inputs[0].shuffle_zeroing(indices) | inputs[1].shuffle_zeroing(indices - 16)
@@ -197,7 +197,7 @@ impl u32x16 {
     #[inline]
     pub(crate) fn shuffle_zeroing_2_backend(inputs: [Self; 2], indices: u32x16) -> u32x16 {
         pick! {
-          if #[cfg(all(target_feature = "avx512f"))] {
+          if #[cfg(target_feature = "avx512f")] {
             inputs.shuffle(indices) & indices.simd_lt(32)
           } else {
             inputs.shuffle(indices)
@@ -208,7 +208,7 @@ impl u32x16 {
     #[inline]
     pub(crate) fn shuffle_wrapping_2_backend(inputs: [Self; 2], indices: u32x16) -> u32x16 {
         pick! {
-          if #[cfg(all(target_feature = "avx512f", target_feature = "avx512vl"))] {
+          if #[cfg(target_feature = "avx512f")] {
             // `avx512` shuffle intrinsics are wrapping
             inputs.shuffle(indices)
           } else {
@@ -322,7 +322,7 @@ impl u32x16 {
         8..16 = [$($HIGH_INDEX:literal),*]
       ) => {
         pick! {
-          if #[cfg(all(target_feature = "avx512f", target_feature = "avx512bw"))] {
+          if #[cfg(target_feature = "avx512bw")] {
             match INDEX {
               $($INDEX => {
                 let quarter = u32x4(_mm512_extracti32x4_epi32::<{ $INDEX / 4 }>(self.0));
@@ -632,7 +632,7 @@ impl u32x16 {
     #[inline]
     pub(crate) fn mul_keep_low_high_backend(self, rhs: Self) -> (Self, Self) {
         pick! {
-          if #[cfg(all(target_feature="avx512f", target_feature="avx512dq"))] {
+          if #[cfg(target_feature="avx512dq")] {
             let even_wide_mul = _mm512_mul_epu32(self.0, rhs.0);
             let odd_wide_mul = _mm512_mul_epu32(
               _mm512_shuffle_epi32::<0b_00_11_00_01>(self.0),

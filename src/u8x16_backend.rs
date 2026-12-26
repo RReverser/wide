@@ -487,7 +487,7 @@ impl u8x16 {
               $($INDEX => _mm_extract_epi8::<$INDEX>(self.0).cast_unsigned() as u8,)*
               16.. => unreachable!()
             }
-          } else if #[cfg(all(target_feature = "sse2"))] {
+          } else if #[cfg(target_feature = "sse2")] {
             // Shift bytes so that the element at `INDEX` becomes the lowest one
             let shifted_self = match INDEX {
               0 => self.0,

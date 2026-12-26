@@ -181,7 +181,7 @@ impl i32x8 {
     #[inline]
     pub(crate) fn widening_mul_backend(self, rhs: Self) -> i64x8 {
         pick! {
-          if #[cfg(all(target_feature="avx512f", target_feature="avx2"))] {
+          if #[cfg(target_feature="avx512f")] {
             let shuffle_indices = const { i64x8::from_array([0, 4, 1, 5, 2, 6, 3, 7]).0 };
 
             let even_wide_mul = _mm256_mul_epi32(self.0, rhs.0);

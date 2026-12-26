@@ -692,7 +692,7 @@ impl f32x8 {
     #[inline]
     pub(crate) fn fast_trunc_int_backend(self) -> i32x8 {
         pick! {
-          if #[cfg(all(target_feature="avx"))] {
+          if #[cfg(target_feature="avx")] {
             cast(_mm256_cvttps_epi32(self.0))
           } else {
             by_halves!(f32x4::fast_trunc_int, self)
@@ -703,7 +703,7 @@ impl f32x8 {
     #[inline]
     pub(crate) fn mul_add_precise_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="avx",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm256_fmadd_ps(self.0, a.0, b.0))
           } else if #[cfg(target_feature="avx")] {
             Self::software_mul_add(self, a, b)
@@ -716,7 +716,7 @@ impl f32x8 {
     #[inline]
     pub(crate) fn mul_add_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="avx",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm256_fmadd_ps(self.0, a.0, b.0))
           } else if #[cfg(target_feature="avx")] {
             // still want to use 256 bit ops
@@ -730,7 +730,7 @@ impl f32x8 {
     #[inline]
     pub(crate) fn mul_sub_precise_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="avx",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm256_fmsub_ps(self.0, a.0, b.0))
           } else if #[cfg(target_feature="avx")] {
             Self::software_mul_add(self, a, -b)
@@ -743,7 +743,7 @@ impl f32x8 {
     #[inline]
     pub(crate) fn mul_sub_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="avx",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm256_fmsub_ps(self.0, a.0, b.0))
           } else if #[cfg(target_feature="avx")] {
             // still want to use 256 bit ops
@@ -757,7 +757,7 @@ impl f32x8 {
     #[inline]
     pub(crate) fn mul_neg_add_precise_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="avx",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm256_fnmadd_ps(self.0, a.0, b.0))
           } else if #[cfg(target_feature="avx")] {
             Self::software_mul_add(self, -a, b)
@@ -770,7 +770,7 @@ impl f32x8 {
     #[inline]
     pub(crate) fn mul_neg_add_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="avx",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm256_fnmadd_ps(self.0, a.0, b.0))
           } else if #[cfg(target_feature="avx")] {
             // still want to use 256 bit ops
@@ -784,7 +784,7 @@ impl f32x8 {
     #[inline]
     pub(crate) fn mul_neg_sub_precise_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="avx",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm256_fnmsub_ps(self.0, a.0, b.0))
           } else if #[cfg(target_feature="avx")] {
             Self::software_mul_add(self, -a, -b)
@@ -797,7 +797,7 @@ impl f32x8 {
     #[inline]
     pub(crate) fn mul_neg_sub_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="avx",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm256_fnmsub_ps(self.0, a.0, b.0))
           } else if #[cfg(target_feature="avx")] {
             // still want to use 256 bit ops

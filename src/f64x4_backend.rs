@@ -647,7 +647,7 @@ impl f64x4 {
     #[inline]
     pub(crate) fn mul_add_precise_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="avx",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm256_fmadd_pd(self.0, a.0, b.0))
           } else if #[cfg(target_feature="avx")] {
             Self::software_mul_add(self, a, b)
@@ -660,7 +660,7 @@ impl f64x4 {
     #[inline]
     pub(crate) fn mul_add_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="avx",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm256_fmadd_pd(self.0, a.0, b.0))
           } else if #[cfg(target_feature="avx")] {
             // still want to use 256 bit ops
@@ -674,7 +674,7 @@ impl f64x4 {
     #[inline]
     pub(crate) fn mul_sub_precise_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="avx",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm256_fmsub_pd(self.0, a.0, b.0))
           } else if #[cfg(target_feature="avx")] {
             Self::software_mul_add(self, a, -b)
@@ -687,7 +687,7 @@ impl f64x4 {
     #[inline]
     pub(crate) fn mul_sub_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="avx",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm256_fmsub_pd(self.0, a.0, b.0))
           } else if #[cfg(target_feature="avx")] {
             // still want to use 256 bit ops
@@ -701,7 +701,7 @@ impl f64x4 {
     #[inline]
     pub(crate) fn mul_neg_add_precise_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="avx",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm256_fnmadd_pd(self.0, a.0, b.0))
           } else if #[cfg(target_feature="avx")] {
             Self::software_mul_add(self, -a, b)
@@ -714,7 +714,7 @@ impl f64x4 {
     #[inline]
     pub(crate) fn mul_neg_add_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="avx",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm256_fnmadd_pd(self.0, a.0, b.0))
           } else if #[cfg(target_feature="avx")] {
             // still want to use 256 bit ops
@@ -728,7 +728,7 @@ impl f64x4 {
     #[inline]
     pub(crate) fn mul_neg_sub_precise_backend(self, a: Self, b: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="avx",target_feature="fma"))] {
+          if #[cfg(target_feature="fma")] {
             Self(_mm256_fnmsub_pd(self.0, a.0, b.0))
           } else if #[cfg(target_feature="avx")] {
             Self::software_mul_add(self, -a, -b)
@@ -741,7 +741,7 @@ impl f64x4 {
     #[inline]
     pub(crate) fn mul_neg_sub_backend(self, a: Self, b: Self) -> Self {
         pick! {
-           if #[cfg(all(target_feature="avx",target_feature="fma"))] {
+           if #[cfg(target_feature="fma")] {
              Self(_mm256_fnmsub_pd(self.0, a.0, b.0))
             } else if #[cfg(target_feature="avx")] {
               // still want to use 256 bit ops

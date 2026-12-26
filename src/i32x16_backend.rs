@@ -184,7 +184,7 @@ impl i32x16 {
     #[inline]
     pub(crate) fn mul_keep_low_high_backend(self, rhs: Self) -> (u32x16, i32x16) {
         pick! {
-          if #[cfg(all(target_feature="avx512f", target_feature="avx512dq"))] {
+          if #[cfg(target_feature="avx512dq")] {
             let even_wide_mul = _mm512_mul_epi32(self.0, rhs.0);
             let odd_wide_mul = _mm512_mul_epi32(
               _mm512_shuffle_epi32::<0b_00_11_00_01>(self.0),
@@ -213,7 +213,7 @@ impl i32x16 {
     #[inline]
     pub(crate) fn mul_keep_high_backend(self, rhs: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="avx512f", target_feature="avx512dq"))] {
+          if #[cfg(target_feature="avx512dq")] {
             let even_wide_mul = _mm512_mul_epi32(self.0, rhs.0);
             let odd_wide_mul = _mm512_mul_epi32(
               _mm512_shuffle_epi32::<0b_00_11_00_01>(self.0),
