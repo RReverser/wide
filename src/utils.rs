@@ -163,6 +163,15 @@ macro_rules! by_halves {
     (@type $Half:ident $T:ident) => { $T };
 }
 
+/// Combines the two halves of `$vector` into one `$Half` vector with
+/// `$Half::$method`.
+macro_rules! combine_halves {
+    ($Half:ident :: $method:ident, $vector:ident) => {{
+        let [low, high]: [$Half; 2] = cast($vector);
+        $Half::$method(low, high)
+    }};
+}
+
 /// Combines all lanes of the 128-bit vector `$vector` with `$method`, by
 /// combining its halves, then the halves of that, and so on down to one lane.
 #[allow(

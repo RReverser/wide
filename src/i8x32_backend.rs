@@ -102,14 +102,12 @@ impl i8x32 {
 
     #[inline]
     pub(crate) fn reduce_max_backend(self) -> i8 {
-        let array: [i8x16; 2] = cast(self);
-        array[0].max(array[1]).reduce_max()
+        combine_halves!(i8x16::max, self).reduce_max()
     }
 
     #[inline]
     pub(crate) fn reduce_min_backend(self) -> i8 {
-        let array: [i8x16; 2] = cast(self);
-        array[0].min(array[1]).reduce_min()
+        combine_halves!(i8x16::min, self).reduce_min()
     }
 
     #[inline]

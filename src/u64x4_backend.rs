@@ -117,7 +117,7 @@ impl u64x4 {
           if #[cfg(target_feature="avx2")] {
             _mm256_movemask_pd(cast(self.0)) != 0
           } else {
-            (self.0.lo | self.0.hi).any()
+            combine_halves!(u64x2::bitor_backend, self).any()
           }
         }
     }
@@ -128,7 +128,7 @@ impl u64x4 {
           if #[cfg(target_feature="avx2")] {
             _mm256_movemask_pd(cast(self.0)) == 0b1111
           } else {
-            (self.0.lo & self.0.hi).all()
+            combine_halves!(u64x2::bitand_backend, self).all()
           }
         }
     }

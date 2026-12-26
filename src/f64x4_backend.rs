@@ -515,26 +515,22 @@ impl f64x4 {
 
     #[inline]
     pub(crate) fn reduce_max_backend(self) -> f64 {
-        let [self_a, self_b] = cast::<f64x4, [f64x2; 2]>(self);
-        self_a.max(self_b).reduce_max()
+        combine_halves!(f64x2::max, self).reduce_max()
     }
 
     #[inline]
     pub(crate) fn fast_reduce_max_backend(self) -> f64 {
-        let [self_a, self_b] = cast::<f64x4, [f64x2; 2]>(self);
-        self_a.fast_max(self_b).fast_reduce_max()
+        combine_halves!(f64x2::fast_max, self).fast_reduce_max()
     }
 
     #[inline]
     pub(crate) fn reduce_min_backend(self) -> f64 {
-        let [self_a, self_b] = cast::<f64x4, [f64x2; 2]>(self);
-        self_a.min(self_b).reduce_min()
+        combine_halves!(f64x2::min, self).reduce_min()
     }
 
     #[inline]
     pub(crate) fn fast_reduce_min_backend(self) -> f64 {
-        let [self_a, self_b] = cast::<f64x4, [f64x2; 2]>(self);
-        self_a.fast_min(self_b).fast_reduce_min()
+        combine_halves!(f64x2::fast_min, self).fast_reduce_min()
     }
 
     #[inline]

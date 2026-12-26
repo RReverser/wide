@@ -112,16 +112,12 @@ impl i16x16 {
 
     #[inline]
     pub(crate) fn reduce_max_backend(self) -> i16 {
-        let arr: [i16x8; 2] = cast(self);
-
-        arr[0].max(arr[1]).reduce_max()
+        combine_halves!(i16x8::max, self).reduce_max()
     }
 
     #[inline]
     pub(crate) fn reduce_min_backend(self) -> i16 {
-        let arr: [i16x8; 2] = cast(self);
-
-        arr[0].min(arr[1]).reduce_min()
+        combine_halves!(i16x8::min, self).reduce_min()
     }
 
     #[inline]

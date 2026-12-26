@@ -117,7 +117,7 @@ impl u8x64 {
           if #[cfg(target_feature="avx512bw")] {
             _mm512_movepi8_mask(self.0) != 0
           } else {
-            (self.0.lo | self.0.hi).any()
+            combine_halves!(u8x32::bitor_backend, self).any()
           }
         }
     }
@@ -128,7 +128,7 @@ impl u8x64 {
           if #[cfg(target_feature="avx512bw")] {
             _mm512_movepi8_mask(self.0) == u64::MAX
           } else {
-            (self.0.lo & self.0.hi).all()
+            combine_halves!(u8x32::bitand_backend, self).all()
           }
         }
     }
@@ -490,15 +490,13 @@ impl u8x64 {
     #[inline]
     pub(crate) fn reduce_add_backend(self) -> u8 {
         // `_mm512_reduce_add_epi8` does not exist.
-        let array: [u8x32; 2] = cast(self);
-        (array[0] + array[1]).reduce_add()
+        combine_halves!(u8x32::add_backend, self).reduce_add()
     }
 
     #[inline]
     pub(crate) fn reduce_mul_backend(self) -> u8 {
         // `_mm512_reduce_mul_epi8` does not exist.
-        let array: [u8x32; 2] = cast(self);
-        (array[0] * array[1]).reduce_mul()
+        combine_halves!(u8x32::mul_backend, self).reduce_mul()
     }
 
     #[inline]
@@ -582,14 +580,12 @@ impl u8x64 {
 
     #[inline]
     pub(crate) fn reduce_max_backend(self) -> u8 {
-        let array: [u8x32; 2] = cast(self);
-        array[0].max(array[1]).reduce_max()
+        combine_halves!(u8x32::max, self).reduce_max()
     }
 
     #[inline]
     pub(crate) fn reduce_min_backend(self) -> u8 {
-        let array: [u8x32; 2] = cast(self);
-        array[0].min(array[1]).reduce_min()
+        combine_halves!(u8x32::min, self).reduce_min()
     }
 
     #[inline]
