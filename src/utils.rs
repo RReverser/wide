@@ -172,6 +172,16 @@ macro_rules! combine_halves {
     }};
 }
 
+/// Looks up both halves of `$indices` in the whole of `$table` with the shuffle
+/// `$method`. `$table` is split into `$N` vectors as wide as the halves.
+macro_rules! shuffle_by_halves {
+    ([$Half:ident; $N:literal] :: $method:ident, $table:ident, $indices:ident) => {{
+        let table: [$Half; $N] = cast($table);
+        let [low, high]: [$Half; 2] = cast($indices);
+        cast([table.$method(low), table.$method(high)])
+    }};
+}
+
 /// Combines all lanes of the 128-bit vector `$vector` with `$method`, by
 /// combining its halves, then the halves of that, and so on down to one lane.
 #[allow(

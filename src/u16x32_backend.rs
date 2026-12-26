@@ -166,10 +166,7 @@ impl u16x32 {
           if #[cfg(all(target_feature = "avx512bw"))] {
             Self(_mm512_permutexvar_epi16(indices.0, self.0))
           } else {
-            let self_halfs = cast::<u16x32, [u16x16; 2]>(self);
-            let [indices_a, indices_b] = cast::<u16x32, [u16x16; 2]>(indices);
-
-            cast([self_halfs.shuffle(indices_a), self_halfs.shuffle(indices_b)])
+            shuffle_by_halves!([u16x16; 2]::shuffle, self, indices)
           }
         }
     }
@@ -180,10 +177,7 @@ impl u16x32 {
           if #[cfg(all(target_feature = "avx512bw"))] {
             self.shuffle(indices) & indices.simd_lt(32)
           } else {
-            let self_halfs = cast::<u16x32, [u16x16; 2]>(self);
-            let [indices_a, indices_b] = cast::<u16x32, [u16x16; 2]>(indices);
-
-            cast([self_halfs.shuffle_zeroing(indices_a), self_halfs.shuffle_zeroing(indices_b)])
+            shuffle_by_halves!([u16x16; 2]::shuffle_zeroing, self, indices)
           }
         }
     }
@@ -195,10 +189,7 @@ impl u16x32 {
             // `avx512` shuffle intrinsics are wrapping
             self.shuffle(indices)
           } else {
-            let self_halfs = cast::<u16x32, [u16x16; 2]>(self);
-            let [indices_a, indices_b] = cast::<u16x32, [u16x16; 2]>(indices);
-
-            cast([self_halfs.shuffle_wrapping(indices_a), self_halfs.shuffle_wrapping(indices_b)])
+            shuffle_by_halves!([u16x16; 2]::shuffle_wrapping, self, indices)
           }
         }
     }

@@ -177,10 +177,7 @@ impl u8x32 {
             let sel = _mm256_slli_epi16::<3>(indices.0);
             Self(_mm256_blendv_epi8(res_lo, res_hi, sel))
           } else {
-            Self(Inner {
-              lo: [self.0.lo, self.0.hi].shuffle(indices.0.lo),
-              hi: [self.0.lo, self.0.hi].shuffle(indices.0.hi),
-            })
+            shuffle_by_halves!([u8x16; 2]::shuffle, self, indices)
           }
         }
     }
@@ -208,10 +205,7 @@ impl u8x32 {
             let sel = _mm256_slli_epi16::<3>(indices.0);
             Self(_mm256_blendv_epi8(res_lo, res_hi, sel))
           } else {
-            Self(Inner {
-              lo: [self.0.lo, self.0.hi].shuffle_zeroing(indices.0.lo),
-              hi: [self.0.lo, self.0.hi].shuffle_zeroing(indices.0.hi),
-            })
+            shuffle_by_halves!([u8x16; 2]::shuffle_zeroing, self, indices)
           }
         }
     }
@@ -224,10 +218,7 @@ impl u8x32 {
           } else if #[cfg(target_feature="avx2")] {
             self.shuffle(indices & 31)
           } else {
-            Self(Inner {
-              lo: [self.0.lo, self.0.hi].shuffle_wrapping(indices.0.lo),
-              hi: [self.0.lo, self.0.hi].shuffle_wrapping(indices.0.hi),
-            })
+            shuffle_by_halves!([u8x16; 2]::shuffle_wrapping, self, indices)
           }
         }
     }
@@ -240,10 +231,7 @@ impl u8x32 {
           } else if #[cfg(target_feature="avx2")] {
             inputs[0].shuffle_zeroing(indices) | inputs[1].shuffle_zeroing(indices - 32)
           } else {
-            u8x32(Inner {
-              lo: [inputs[0].0.lo, inputs[0].0.hi, inputs[1].0.lo, inputs[1].0.hi].shuffle(indices.0.lo),
-              hi: [inputs[0].0.lo, inputs[0].0.hi, inputs[1].0.lo, inputs[1].0.hi].shuffle(indices.0.hi),
-            })
+            shuffle_by_halves!([u8x16; 4]::shuffle, inputs, indices)
           }
         }
     }
@@ -256,10 +244,7 @@ impl u8x32 {
           } else if #[cfg(target_feature="avx2")] {
             inputs.shuffle(indices)
           } else {
-            u8x32(Inner {
-              lo: [inputs[0].0.lo, inputs[0].0.hi, inputs[1].0.lo, inputs[1].0.hi].shuffle_zeroing(indices.0.lo),
-              hi: [inputs[0].0.lo, inputs[0].0.hi, inputs[1].0.lo, inputs[1].0.hi].shuffle_zeroing(indices.0.hi),
-            })
+            shuffle_by_halves!([u8x16; 4]::shuffle_zeroing, inputs, indices)
           }
         }
     }
