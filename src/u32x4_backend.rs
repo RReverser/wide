@@ -622,11 +622,7 @@ impl u32x4 {
     pub(crate) fn reduce_add_backend(self) -> u32 {
         pick! {
           if #[cfg(target_feature="sse2")] {
-            let hi64  = _mm_unpackhi_epi64(self.0, self.0);
-            let sum64 = _mm_add_epi32(hi64, self.0);
-            let hi32  = _mm_shuffle_epi32::<0b10_11_00_01>(sum64);    // Swap the low two elements
-            let sum32 = _mm_add_epi32(sum64, hi32);
-            _mm_cvtsi128_si32(sum32).cast_unsigned()
+            reduce_by_halves!(u32x4::add, self)
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
             vaddvq_u32(self.0)
           } else {
@@ -640,24 +636,12 @@ impl u32x4 {
     #[inline]
     pub(crate) fn reduce_mul_backend(self) -> u32 {
         pick! {
-          if #[cfg(target_feature="sse4.1")] {
-            let high_64  = _mm_unpackhi_epi64(self.0, self.0);
-            let reduce_64 = _mm_mullo_epi32(high_64, self.0);
-            let high_32  = _mm_shuffle_epi32::<0b10_11_00_01>(reduce_64);
-            let reduce_32 = _mm_mullo_epi32(reduce_64, high_32);
-            _mm_cvtsi128_si32(reduce_32).cast_unsigned()
-          } else if #[cfg(target_feature="simd128")] {
-            let high_64 = u64x2_shuffle::<1, 0>(self.0, self.0);
-            let reduce_64 = u32x4_mul(self.0, high_64);
-            let high_32 = u32x4_shuffle::<1, 0, 0, 0>(reduce_64, reduce_64);
-            let reduce_32 = u32x4_mul(reduce_64, high_32);
-            u32x4_extract_lane::<0>(reduce_32)
-          } else if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
-            let high_64 = vextq_u32::<2>(self.0, self.0);
-            let reduce_64 = vmulq_u32(self.0, high_64);
-            let high_32 = vrev64q_u32(reduce_64);
-            let reduce_32 = vmulq_u32(reduce_64, high_32);
-            vgetq_lane_u32::<0>(reduce_32)
+          if #[cfg(any(
+            target_feature="sse4.1",
+            target_feature="simd128",
+            all(target_feature="neon", target_arch="aarch64")
+          ))] {
+            reduce_by_halves!(u32x4::mul, self)
           } else {
             let array = self.to_array();
             array[0].wrapping_mul(array[1]).wrapping_mul(array[2].wrapping_mul(array[3]))
@@ -825,9 +809,7 @@ impl u32x4 {
     pub(crate) fn reduce_max_backend(self) -> u32 {
         pick! {
           if #[cfg(target_feature="simd128")] {
-            let reduce_2 = self.max(self.shuffle_consts::<2, 3, 0, 1>());
-            let reduce_1 = reduce_2.max(cast(cast::<_, u64x2>(reduce_2) >> 32));
-            reduce_1.extract_const::<0>()
+            reduce_by_halves!(u32x4::max, self)
           } else {
             let arr: [u32; 4] = cast(self);
             arr[0].max(arr[1]).max(arr[2].max(arr[3]))
@@ -839,9 +821,7 @@ impl u32x4 {
     pub(crate) fn reduce_min_backend(self) -> u32 {
         pick! {
           if #[cfg(target_feature="simd128")] {
-            let reduce_2 = self.min(self.shuffle_consts::<2, 3, 0, 1>());
-            let reduce_1 = reduce_2.min(cast(cast::<_, u64x2>(reduce_2) >> 32));
-            reduce_1.extract_const::<0>()
+            reduce_by_halves!(u32x4::min, self)
           } else {
             let arr: [u32; 4] = cast(self);
             arr[0].min(arr[1]).min(arr[2].min(arr[3]))

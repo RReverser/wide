@@ -274,40 +274,9 @@ impl i8x16 {
 
     #[inline]
     pub(crate) fn reduce_max_backend(self) -> i8 {
-        #[allow(dead_code)]
-        const SHUFFLE_1: u8x16
-          = u8x16::from_array([8, 9, 10, 11, 12, 13, 14, 15, 0, 0, 0, 0, 0, 0, 0, 0]);
-        #[allow(dead_code)]
-        const SHUFFLE_2: u8x16
-          = u8x16::from_array([4, 5, 6, 7, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0]);
-        #[allow(dead_code)]
-        const SHUFFLE_3: u8x16
-          = u8x16::from_array([2, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-        #[allow(dead_code)]
-        const SHUFFLE_4: u8x16
-          = u8x16::from_array([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-
         pick! {
-          if #[cfg(all(target_feature="ssse3", target_feature="sse4.1"))] {
-            let rhs = _mm_shuffle_epi8(self.0, SHUFFLE_1.0);
-            let max = _mm_max_epi8(self.0, rhs);
-            let rhs = _mm_shuffle_epi8(max, SHUFFLE_2.0);
-            let max = _mm_max_epi8(max, rhs);
-            let rhs = _mm_shuffle_epi8(max, SHUFFLE_3.0);
-            let max = _mm_max_epi8(max, rhs);
-            let rhs = _mm_shuffle_epi8(max, SHUFFLE_4.0);
-            let max = _mm_max_epi8(max, rhs);
-            _mm_cvtsi128_si32(max) as i8
-          } else if #[cfg(target_feature="simd128")] {
-            let rhs = i8x16_shuffle::<8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7>(self.0, self.0);
-            let max = i8x16_max(self.0, rhs);
-            let rhs = i8x16_shuffle::<4, 5, 6, 7, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0>(max, max);
-            let max = i8x16_max(max, rhs);
-            let rhs = i8x16_shuffle::<2, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0>(max, max);
-            let max = i8x16_max(max, rhs);
-            let rhs = i8x16_shuffle::<1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0>(max, max);
-            let max = i8x16_max(max, rhs);
-            i8x16_extract_lane::<0>(max)
+          if #[cfg(any(target_feature="sse4.1", target_feature="simd128"))] {
+            reduce_by_halves!(i8x16::max, self)
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
             vmaxvq_s8(self.0)
           } else {
@@ -319,40 +288,9 @@ impl i8x16 {
 
     #[inline]
     pub(crate) fn reduce_min_backend(self) -> i8 {
-        #[allow(dead_code)]
-        const SHUFFLE_1: u8x16
-          = u8x16::from_array([8, 9, 10, 11, 12, 13, 14, 15, 0, 0, 0, 0, 0, 0, 0, 0]);
-        #[allow(dead_code)]
-        const SHUFFLE_2: u8x16
-          = u8x16::from_array([4, 5, 6, 7, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0]);
-        #[allow(dead_code)]
-        const SHUFFLE_3: u8x16
-          = u8x16::from_array([2, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-        #[allow(dead_code)]
-        const SHUFFLE_4: u8x16
-          = u8x16::from_array([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-
         pick! {
-          if #[cfg(all(target_feature="ssse3", target_feature="sse4.1"))] {
-            let rhs = _mm_shuffle_epi8(self.0, SHUFFLE_1.0);
-            let min = _mm_min_epi8(self.0, rhs);
-            let rhs = _mm_shuffle_epi8(min, SHUFFLE_2.0);
-            let min = _mm_min_epi8(min, rhs);
-            let rhs = _mm_shuffle_epi8(min, SHUFFLE_3.0);
-            let min = _mm_min_epi8(min, rhs);
-            let rhs = _mm_shuffle_epi8(min, SHUFFLE_4.0);
-            let min = _mm_min_epi8(min, rhs);
-            _mm_cvtsi128_si32(min) as i8
-          } else if #[cfg(target_feature="simd128")] {
-            let rhs = i8x16_shuffle::<8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7>(self.0, self.0);
-            let min = i8x16_min(self.0, rhs);
-            let rhs = i8x16_shuffle::<4, 5, 6, 7, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0>(min, min);
-            let min = i8x16_min(min, rhs);
-            let rhs = i8x16_shuffle::<2, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0>(min, min);
-            let min = i8x16_min(min, rhs);
-            let rhs = i8x16_shuffle::<1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0>(min, min);
-            let min = i8x16_min(min, rhs);
-            i8x16_extract_lane::<0>(min)
+          if #[cfg(any(target_feature="sse4.1", target_feature="simd128"))] {
+            reduce_by_halves!(i8x16::min, self)
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
             vminvq_s8(self.0)
           } else {

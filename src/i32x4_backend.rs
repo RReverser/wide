@@ -201,9 +201,7 @@ impl i32x4 {
     pub(crate) fn reduce_max_backend(self) -> i32 {
         pick! {
           if #[cfg(target_feature="simd128")] {
-            let reduce_2 = self.max(self.shuffle_consts::<2, 3, 0, 1>());
-            let reduce_1 = reduce_2.max(cast(cast::<_, u64x2>(reduce_2) >> 32));
-            reduce_1.extract_const::<0>()
+            reduce_by_halves!(i32x4::max, self)
           } else {
             let arr: [i32; 4] = cast(self);
             arr[0].max(arr[1]).max(arr[2].max(arr[3]))
@@ -215,9 +213,7 @@ impl i32x4 {
     pub(crate) fn reduce_min_backend(self) -> i32 {
         pick! {
           if #[cfg(target_feature="simd128")] {
-            let reduce_2 = self.min(self.shuffle_consts::<2, 3, 0, 1>());
-            let reduce_1 = reduce_2.min(cast(cast::<_, u64x2>(reduce_2) >> 32));
-            reduce_1.extract_const::<0>()
+            reduce_by_halves!(i32x4::min, self)
           } else {
             let arr: [i32; 4] = cast(self);
             arr[0].min(arr[1]).min(arr[2].min(arr[3]))

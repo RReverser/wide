@@ -683,13 +683,7 @@ impl u16x8 {
         pick! {
           if #[cfg(target_feature="sse2")] {
             // there is a horizontal add instruction on ssse3, but apparently it is very slow on some AMD CPUs
-            let hi64 = _mm_shuffle_epi32::<0b01_00_11_10>(self.0);
-            let sum64 = _mm_add_epi16(self.0, hi64);
-            let hi32 = _mm_shuffle_epi32::<0b11_10_00_01>(sum64);
-            let sum32 = _mm_add_epi16(sum64, hi32);
-            let lo16 = _mm_srli_epi32::<16>(sum32);
-            let sum16 = _mm_add_epi16(sum32, lo16);
-            _mm_extract_epi16::<0>(sum16) as u16
+            reduce_by_halves!(u16x8::add, self)
           } else if #[cfg(target_feature="simd128")] {
             // the low 16 bits of the sum of the pairs are the wrapping sum
             u32x4(u32x4_extadd_pairwise_u16x8(self.0)).reduce_add() as u16
@@ -714,30 +708,12 @@ impl u16x8 {
     #[inline]
     pub(crate) fn reduce_mul_backend(self) -> u16 {
         pick! {
-          if #[cfg(target_feature="sse2")] {
-            let high_64 = _mm_shuffle_epi32::<0b01_00_11_10>(self.0);
-            let reduce_64 = _mm_mullo_epi16(self.0, high_64);
-            let high_32 = _mm_shuffle_epi32::<0b11_10_00_01>(reduce_64);
-            let reduce_32 = _mm_mullo_epi16(reduce_64, high_32);
-            let high_16 = _mm_srli_epi32::<16>(reduce_32);
-            let reduce_16 = _mm_mullo_epi16(reduce_32, high_16);
-            _mm_extract_epi16::<0>(reduce_16) as u16
-          } else if #[cfg(target_feature="simd128")] {
-            let high_64 = u64x2_shuffle::<1, 0>(self.0, self.0);
-            let reduce_64 = u16x8_mul(self.0, high_64);
-            let high_32 = u32x4_shuffle::<1, 0, 0, 0>(reduce_64, reduce_64);
-            let reduce_32 = u16x8_mul(reduce_64, high_32);
-            let high_16 = u16x8_shuffle::<1, 0, 0, 0, 0, 0, 0, 0>(reduce_32, reduce_32);
-            let reduce_16 = u16x8_mul(reduce_32, high_16);
-            u16x8_extract_lane::<0>(reduce_16)
-          } else if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
-            let high_64 = vextq_u16::<4>(self.0, self.0);
-            let reduce_64 = vmulq_u16(self.0, high_64);
-            let high_32 = vrev64q_u16(reduce_64);
-            let reduce_32 = vmulq_u16(reduce_64, high_32);
-            let high_16 = vrev32q_u16(reduce_32);
-            let reduce_16 = vmulq_u16(reduce_32, high_16);
-            vgetq_lane_u16::<0>(reduce_16)
+          if #[cfg(any(
+            target_feature="sse2",
+            target_feature="simd128",
+            all(target_feature="neon", target_arch="aarch64")
+          ))] {
+            reduce_by_halves!(u16x8::mul, self)
           } else {
             let array = self.to_array();
 
@@ -937,19 +913,8 @@ impl u16x8 {
     #[inline]
     pub(crate) fn reduce_max_backend(self) -> u16 {
         pick! {
-          if #[cfg(all(target_feature="ssse3", target_feature="sse4.1"))] {
-            let hi64 = _mm_shuffle_epi32::<0b01_00_11_10>(self.0);
-            let sum64 = _mm_max_epu16(self.0, hi64);
-            let hi32 = _mm_shuffle_epi32::<0b11_10_00_01>(sum64);
-            let sum32 = _mm_max_epu16(sum64, hi32);
-            let lo16 = _mm_srli_epi32::<16>(sum32);
-            let sum16 = _mm_max_epu16(sum32, lo16);
-            _mm_extract_epi16::<0>(sum16) as u16
-          } else if #[cfg(target_feature="simd128")] {
-            let reduce_4 = self.max(cast(cast::<_, u64x2>(self).shuffle_consts::<1, 0>()));
-            let reduce_2 = reduce_4.max(cast(cast::<_, u64x2>(reduce_4) >> 32));
-            let reduce_1 = reduce_2.max(cast(cast::<_, u32x4>(reduce_2) >> 16));
-            reduce_1.extract_const::<0>()
+          if #[cfg(any(target_feature="sse4.1", target_feature="simd128"))] {
+            reduce_by_halves!(u16x8::max, self)
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
             vmaxvq_u16(self.0)
           } else {
@@ -971,19 +936,8 @@ impl u16x8 {
     #[inline]
     pub(crate) fn reduce_min_backend(self) -> u16 {
         pick! {
-          if #[cfg(all(target_feature="ssse3", target_feature="sse4.1"))] {
-            let hi64 = _mm_shuffle_epi32::<0b01_00_11_10>(self.0);
-            let sum64 = _mm_min_epu16(self.0, hi64);
-            let hi32 = _mm_shuffle_epi32::<0b11_10_00_01>(sum64);
-            let sum32 = _mm_min_epu16(sum64, hi32);
-            let lo16 = _mm_srli_epi32::<16>(sum32);
-            let sum16 = _mm_min_epu16(sum32, lo16);
-            _mm_extract_epi16::<0>(sum16) as u16
-          } else if #[cfg(target_feature="simd128")] {
-            let reduce_4 = self.min(cast(cast::<_, u64x2>(self).shuffle_consts::<1, 0>()));
-            let reduce_2 = reduce_4.min(cast(cast::<_, u64x2>(reduce_4) >> 32));
-            let reduce_1 = reduce_2.min(cast(cast::<_, u32x4>(reduce_2) >> 16));
-            reduce_1.extract_const::<0>()
+          if #[cfg(any(target_feature="sse4.1", target_feature="simd128"))] {
+            reduce_by_halves!(u16x8::min, self)
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
             vminvq_u16(self.0)
           } else {

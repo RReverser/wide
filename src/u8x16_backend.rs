@@ -867,32 +867,51 @@ impl u8x16 {
         }
     }
 
+    /// Moves the bytes from `BYTES` to `2 * BYTES` down to the start, as a step
+    /// of `reduce_by_halves!`. `BYTES` is 8, 4, 2 or 1, and the rest of the
+    /// result is unspecified.
+    #[allow(dead_code, reason = "this is only used on some target configurations")]
     #[inline]
-    pub(crate) fn reduce_add_backend(self) -> u8 {
-        #[allow(dead_code)]
-        const SHUFFLE_1: u8x16
-          = u8x16::from_array([8, 9, 10, 11, 12, 13, 14, 15, 0, 0, 0, 0, 0, 0, 0, 0]);
-        #[allow(dead_code)]
-        const SHUFFLE_2: u8x16
-          = u8x16::from_array([4, 5, 6, 7, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0]);
-        #[allow(dead_code)]
-        const SHUFFLE_3: u8x16
-          = u8x16::from_array([2, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-        #[allow(dead_code)]
-        const SHUFFLE_4: u8x16
-          = u8x16::from_array([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-
+    pub(crate) fn move_down<const BYTES: u32>(self) -> Self {
         pick! {
           if #[cfg(target_feature="ssse3")] {
-            let rhs = _mm_shuffle_epi8(self.0, SHUFFLE_1.0);
-            let sum = _mm_add_epi8(self.0, rhs);
-            let rhs = _mm_shuffle_epi8(sum, SHUFFLE_2.0);
-            let sum = _mm_add_epi8(sum, rhs);
-            let rhs = _mm_shuffle_epi8(sum, SHUFFLE_3.0);
-            let sum = _mm_add_epi8(sum, rhs);
-            let rhs = _mm_shuffle_epi8(sum, SHUFFLE_4.0);
-            let sum = _mm_add_epi8(sum, rhs);
-            _mm_cvtsi128_si32(sum) as u8
+            // LLVM recognises reductions made of byte shuffles and can turn them
+            // into a shorter `psadbw` or `phminposuw`.
+            Self(match BYTES {
+              8 => _mm_alignr_epi8::<8>(self.0, self.0),
+              4 => _mm_alignr_epi8::<4>(self.0, self.0),
+              2 => _mm_shufflelo_epi16::<0b10_11_00_01>(self.0),
+              _ => _mm_alignr_epi8::<1>(self.0, self.0),
+            })
+          } else if #[cfg(target_feature="sse2")] {
+            Self(match BYTES {
+              8 => _mm_unpackhi_epi64(self.0, self.0),
+              4 => _mm_shuffle_epi32::<0b10_11_00_01>(self.0),
+              2 => _mm_shufflelo_epi16::<0b10_11_00_01>(self.0),
+              _ => _mm_srli_epi16::<8>(self.0),
+            })
+          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))] {
+            Self(match BYTES {
+              8 => vextq_u8::<8>(self.0, self.0),
+              4 => vextq_u8::<4>(self.0, self.0),
+              2 => vextq_u8::<2>(self.0, self.0),
+              _ => vextq_u8::<1>(self.0, self.0),
+            })
+          } else {
+            let halves: u64x2 = cast(self);
+            cast(match BYTES {
+              8 => halves.shuffle_consts::<1, 0>(),
+              _ => halves >> (8 * BYTES),
+            })
+          }
+        }
+    }
+
+    #[inline]
+    pub(crate) fn reduce_add_backend(self) -> u8 {
+        pick! {
+          if #[cfg(target_feature="ssse3")] {
+            reduce_by_halves!(u8x16::add, self)
           } else if #[cfg(target_feature="simd128")] {
             // the low 8 bits of the sum of the pairs are the wrapping sum
             u16x8(u16x8_extadd_pairwise_u8x16(self.0)).reduce_add() as u8
@@ -909,24 +928,7 @@ impl u8x16 {
     pub(crate) fn reduce_mul_backend(self) -> u8 {
         pick! {
           if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
-            const HIGH_64: u8x16
-              = u8x16::from_array([8, 9, 10, 11, 12, 13, 14, 15, 0, 0, 0, 0, 0, 0, 0, 0]);
-            const HIGH_32: u8x16
-              = u8x16::from_array([4, 5, 6, 7, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0]);
-            const HIGH_16: u8x16
-              = u8x16::from_array([2, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-            const HIGH_8: u8x16
-              = u8x16::from_array([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-
-            let high_64 = vqtbl1q_u8(self.0, HIGH_64.0);
-            let reduce_64 = vmulq_u8(self.0, high_64);
-            let high_32 = vqtbl1q_u8(reduce_64, HIGH_32.0);
-            let reduce_32 = vmulq_u8(reduce_64, high_32);
-            let high_16 = vqtbl1q_u8(reduce_32, HIGH_16.0);
-            let reduce_16 = vmulq_u8(reduce_32, high_16);
-            let high_8 = vqtbl1q_u8(reduce_16, HIGH_8.0);
-            let reduce_8 = vmulq_u8(reduce_16, high_8);
-            vgetq_lane_u8::<0>(reduce_8)
+            reduce_by_halves!(u8x16::mul, self)
           } else {
             self.to_array().into_iter().reduce(u8::wrapping_mul).unwrap()
           }
@@ -1132,40 +1134,9 @@ impl u8x16 {
 
     #[inline]
     pub(crate) fn reduce_max_backend(self) -> u8 {
-        #[allow(dead_code)]
-        const SHUFFLE_1: u8x16
-          = u8x16::from_array([8, 9, 10, 11, 12, 13, 14, 15, 0, 0, 0, 0, 0, 0, 0, 0]);
-        #[allow(dead_code)]
-        const SHUFFLE_2: u8x16
-          = u8x16::from_array([4, 5, 6, 7, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0]);
-        #[allow(dead_code)]
-        const SHUFFLE_3: u8x16
-          = u8x16::from_array([2, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-        #[allow(dead_code)]
-        const SHUFFLE_4: u8x16
-          = u8x16::from_array([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-
         pick! {
-          if #[cfg(target_feature="ssse3")] {
-            let rhs = _mm_shuffle_epi8(self.0, SHUFFLE_1.0);
-            let max = _mm_max_epu8(self.0, rhs);
-            let rhs = _mm_shuffle_epi8(max, SHUFFLE_2.0);
-            let max = _mm_max_epu8(max, rhs);
-            let rhs = _mm_shuffle_epi8(max, SHUFFLE_3.0);
-            let max = _mm_max_epu8(max, rhs);
-            let rhs = _mm_shuffle_epi8(max, SHUFFLE_4.0);
-            let max = _mm_max_epu8(max, rhs);
-            _mm_cvtsi128_si32(max) as u8
-          } else if #[cfg(target_feature="simd128")] {
-            let rhs = u8x16_shuffle::<8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7>(self.0, self.0);
-            let max = u8x16_max(self.0, rhs);
-            let rhs = u8x16_shuffle::<4, 5, 6, 7, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0>(max, max);
-            let max = u8x16_max(max, rhs);
-            let rhs = u8x16_shuffle::<2, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0>(max, max);
-            let max = u8x16_max(max, rhs);
-            let rhs = u8x16_shuffle::<1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0>(max, max);
-            let max = u8x16_max(max, rhs);
-            u8x16_extract_lane::<0>(max)
+          if #[cfg(any(target_feature="ssse3", target_feature="simd128"))] {
+            reduce_by_halves!(u8x16::max, self)
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
             vmaxvq_u8(self.0)
           } else {
@@ -1177,40 +1148,9 @@ impl u8x16 {
 
     #[inline]
     pub(crate) fn reduce_min_backend(self) -> u8 {
-        #[allow(dead_code)]
-        const SHUFFLE_1: u8x16
-          = u8x16::from_array([8, 9, 10, 11, 12, 13, 14, 15, 0, 0, 0, 0, 0, 0, 0, 0]);
-        #[allow(dead_code)]
-        const SHUFFLE_2: u8x16
-          = u8x16::from_array([4, 5, 6, 7, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0]);
-        #[allow(dead_code)]
-        const SHUFFLE_3: u8x16
-          = u8x16::from_array([2, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-        #[allow(dead_code)]
-        const SHUFFLE_4: u8x16
-          = u8x16::from_array([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-
         pick! {
-          if #[cfg(target_feature="ssse3")] {
-            let rhs = _mm_shuffle_epi8(self.0, SHUFFLE_1.0);
-            let min = _mm_min_epu8(self.0, rhs);
-            let rhs = _mm_shuffle_epi8(min, SHUFFLE_2.0);
-            let min = _mm_min_epu8(min, rhs);
-            let rhs = _mm_shuffle_epi8(min, SHUFFLE_3.0);
-            let min = _mm_min_epu8(min, rhs);
-            let rhs = _mm_shuffle_epi8(min, SHUFFLE_4.0);
-            let min = _mm_min_epu8(min, rhs);
-            _mm_cvtsi128_si32(min) as u8
-          } else if #[cfg(target_feature="simd128")] {
-            let rhs = u8x16_shuffle::<8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7>(self.0, self.0);
-            let min = u8x16_min(self.0, rhs);
-            let rhs = u8x16_shuffle::<4, 5, 6, 7, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0>(min, min);
-            let min = u8x16_min(min, rhs);
-            let rhs = u8x16_shuffle::<2, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0>(min, min);
-            let min = u8x16_min(min, rhs);
-            let rhs = u8x16_shuffle::<1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0>(min, min);
-            let min = u8x16_min(min, rhs);
-            u8x16_extract_lane::<0>(min)
+          if #[cfg(any(target_feature="ssse3", target_feature="simd128"))] {
+            reduce_by_halves!(u8x16::min, self)
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
             vminvq_u8(self.0)
           } else {

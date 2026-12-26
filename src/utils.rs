@@ -149,6 +149,32 @@ macro_rules! by_halves {
     }};
 }
 
+/// Combines all lanes of the 128-bit vector `$vector` with `$method`, by
+/// combining its halves, then the halves of that, and so on down to one lane.
+#[allow(
+    unused_macros,
+    reason = "this is only used on some target configurations"
+)]
+macro_rules! reduce_by_halves {
+    ($Simd:ident :: $method:ident, $vector:ident) => {
+        reduce_by_halves!($Simd::$method, $vector, [8, 4, 2, 1])
+    };
+    ($Simd:ident :: $method:ident, $vector:ident, [$($half_bytes:literal),*]) => {{
+        #[allow(unused_imports, reason = "`$method` can be an operator")]
+        use core::ops::{Add, Mul};
+
+        let mut vector: $Simd = $vector;
+        $(if const { size_of::<$Simd>() / $Simd::LANES as usize <= $half_bytes } {
+            let bytes: u8x16 = cast(vector);
+            let half: $Simd = cast(bytes.move_down::<$half_bytes>());
+            vector = vector.$method(half);
+        })*
+        // `extract_const` can be inline assembly, which LLVM can't combine with
+        // the code above.
+        vector.to_array()[0]
+    }};
+}
+
 macro_rules! impl_unary_operator {
   ($Simd:ident, $Op:ident, $op:ident, $op_backend:ident, $(#[$doc:meta])*) => {
     impl $Op for $Simd {

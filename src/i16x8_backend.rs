@@ -225,19 +225,8 @@ impl i16x8 {
     #[inline]
     pub(crate) fn reduce_max_backend(self) -> i16 {
         pick! {
-            if #[cfg(target_feature="sse2")] {
-              let hi64 = _mm_shuffle_epi32::<0b01_00_11_10>(self.0);
-              let sum64 = _mm_max_epi16(self.0, hi64);
-              let hi32 = _mm_shuffle_epi32::<0b11_10_00_01>(sum64);
-              let sum32 = _mm_max_epi16(sum64, hi32);
-              let lo16 = _mm_srli_epi32::<16>(sum32);
-              let sum16 = _mm_max_epi16(sum32, lo16);
-              _mm_extract_epi16::<0>(sum16) as i16
-            } else if #[cfg(target_feature="simd128")] {
-              let reduce_4 = self.max(cast(cast::<_, u64x2>(self).shuffle_consts::<1, 0>()));
-              let reduce_2 = reduce_4.max(cast(cast::<_, u64x2>(reduce_4) >> 32));
-              let reduce_1 = reduce_2.max(cast(cast::<_, u32x4>(reduce_2) >> 16));
-              reduce_1.extract_const::<0>()
+            if #[cfg(any(target_feature="sse2", target_feature="simd128"))] {
+              reduce_by_halves!(i16x8::max, self)
             } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
               vmaxvq_s16(self.0)
             } else {
@@ -259,19 +248,8 @@ impl i16x8 {
     #[inline]
     pub(crate) fn reduce_min_backend(self) -> i16 {
         pick! {
-            if #[cfg(target_feature="sse2")] {
-              let hi64 = _mm_shuffle_epi32::<0b01_00_11_10>(self.0);
-              let sum64 = _mm_min_epi16(self.0, hi64);
-              let hi32 = _mm_shuffle_epi32::<0b11_10_00_01>(sum64);
-              let sum32 = _mm_min_epi16(sum64, hi32);
-              let lo16 = _mm_srli_epi32::<16>(sum32);
-              let sum16 = _mm_min_epi16(sum32, lo16);
-              _mm_extract_epi16::<0>(sum16) as i16
-            } else if #[cfg(target_feature="simd128")] {
-              let reduce_4 = self.min(cast(cast::<_, u64x2>(self).shuffle_consts::<1, 0>()));
-              let reduce_2 = reduce_4.min(cast(cast::<_, u64x2>(reduce_4) >> 32));
-              let reduce_1 = reduce_2.min(cast(cast::<_, u32x4>(reduce_2) >> 16));
-              reduce_1.extract_const::<0>()
+            if #[cfg(any(target_feature="sse2", target_feature="simd128"))] {
+              reduce_by_halves!(i16x8::min, self)
             } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
               vminvq_s16(self.0)
             } else {
