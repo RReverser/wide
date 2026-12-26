@@ -290,20 +290,20 @@ impl i32x4 {
                 _mm_srli_epi64::<32>(self.0),
                 _mm_srli_epi64::<32>(rhs.0));
 
-              i64x4(crate::i64x4_backend::Inner {
-                lo: i64x2(_mm_unpacklo_epi64(evenp, oddp)),
-                hi: i64x2(_mm_unpackhi_epi64(evenp, oddp))
-              })
+              cast([
+                i64x2(_mm_unpacklo_epi64(evenp, oddp)),
+                i64x2(_mm_unpackhi_epi64(evenp, oddp)),
+              ])
           } else if #[cfg(target_feature="simd128")] {
-              i64x4(crate::i64x4_backend::Inner {
-                lo: i64x2(i64x2_extmul_low_i32x4(self.0, rhs.0)),
-                hi: i64x2(i64x2_extmul_high_i32x4(self.0, rhs.0)),
-              })
+              cast([
+                i64x2(i64x2_extmul_low_i32x4(self.0, rhs.0)),
+                i64x2(i64x2_extmul_high_i32x4(self.0, rhs.0)),
+              ])
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))] {
-            i64x4(crate::i64x4_backend::Inner {
-              lo: i64x2(vmull_s32(vget_low_s32(self.0), vget_low_s32(rhs.0))),
-              hi: i64x2(vmull_s32(vget_high_s32(self.0), vget_high_s32(rhs.0))),
-            })
+            cast([
+              i64x2(vmull_s32(vget_low_s32(self.0), vget_low_s32(rhs.0))),
+              i64x2(vmull_s32(vget_high_s32(self.0), vget_high_s32(rhs.0))),
+            ])
           } else {
             let a = self.as_array();
             let b = rhs.as_array();
@@ -507,20 +507,20 @@ impl i32x4 {
           if #[cfg(target_feature = "avx2")] {
             i64x4(_mm256_cvtepi32_epi64(self.0))
           } else if #[cfg(target_feature = "sse4.1")] {
-            i64x4(crate::i64x4_backend::Inner {
-              lo: i64x2(_mm_cvtepi32_epi64(self.0)),
-              hi: i64x2(_mm_cvtepi32_epi64(cast(_mm_movehl_ps(cast(self.0), cast(self.0))))),
-            })
+            cast([
+              i64x2(_mm_cvtepi32_epi64(self.0)),
+              i64x2(_mm_cvtepi32_epi64(cast(_mm_movehl_ps(cast(self.0), cast(self.0))))),
+            ])
           } else if #[cfg(all(target_feature = "neon", target_arch = "aarch64"))] {
-            i64x4(crate::i64x4_backend::Inner {
-              lo: i64x2(vmovl_s32(vget_low_s32(self.0))),
-              hi: i64x2(vmovl_s32(vget_high_s32(self.0))),
-            })
+            cast([
+              i64x2(vmovl_s32(vget_low_s32(self.0))),
+              i64x2(vmovl_s32(vget_high_s32(self.0))),
+            ])
           } else if #[cfg(target_feature = "simd128")] {
-            i64x4(crate::i64x4_backend::Inner {
-              lo: i64x2(i64x2_extend_low_i32x4(self.0)),
-              hi: i64x2(i64x2_extend_high_i32x4(self.0)),
-            })
+            cast([
+              i64x2(i64x2_extend_low_i32x4(self.0)),
+              i64x2(i64x2_extend_high_i32x4(self.0)),
+            ])
           } else {
             i64x4::from_array([
               self.to_array()[0] as i64,

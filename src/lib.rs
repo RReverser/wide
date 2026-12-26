@@ -271,6 +271,11 @@ mod backend_imports {
     // Unlike `bytemuck::cast`, these check the sizes at compile time
     pub use bytemuck::{Zeroable, must_cast as cast, must_cast_ref as cast_ref};
 
+    #[cfg(not(target_feature = "avx2"))]
+    pub(crate) use crate::utils::Halves256;
+    #[cfg(not(target_feature = "avx512bw"))]
+    pub(crate) use crate::utils::Halves512;
+
     #[allow(
         unused_imports,
         reason = "this is only used on some target configurations"

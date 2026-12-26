@@ -331,10 +331,10 @@ impl i16x8 {
           } else if #[cfg(target_feature="sse2")] {
             let low = _mm_mullo_epi16(self.0, rhs.0);
             let high = _mm_mulhi_epi16(self.0, rhs.0);
-            i32x8(crate::i32x8_backend::Inner {
-              lo: i32x4(_mm_unpacklo_epi16(low, high)),
-              hi: i32x4(_mm_unpackhi_epi16(low, high))
-            })
+            cast([
+              i32x4(_mm_unpacklo_epi16(low, high)),
+              i32x4(_mm_unpackhi_epi16(low, high)),
+            ])
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))] {
             let lhs_low = vget_low_s16(self.0);
             let rhs_low = vget_low_s16(rhs.0);
@@ -345,7 +345,7 @@ impl i16x8 {
             let low = vmull_s16(lhs_low, rhs_low);
             let high = vmull_s16(lhs_high, rhs_high);
 
-            i32x8(crate::i32x8_backend::Inner { lo: i32x4(low), hi: i32x4(high) })
+            cast([i32x4(low), i32x4(high)])
           } else {
             let a = self.as_array();
             let b = rhs.as_array();

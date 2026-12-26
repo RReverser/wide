@@ -841,6 +841,26 @@ macro_rules! polynomial_13 {
     }};
 }
 
+/// The two halves of a 256-bit vector on targets without an instruction set for
+/// it. It has the same alignment as the native vector.
+#[cfg(not(target_feature = "avx2"))]
+#[repr(C, align(32))]
+#[derive(Clone, Copy)]
+pub(crate) struct Halves256<T> {
+    pub lo: T,
+    pub hi: T,
+}
+
+/// The two halves of a 512-bit vector on targets without an instruction set for
+/// it. It has the same alignment as the native vector.
+#[cfg(not(target_feature = "avx512bw"))]
+#[repr(C, align(64))]
+#[derive(Clone, Copy)]
+pub(crate) struct Halves512<T> {
+    pub lo: T,
+    pub hi: T,
+}
+
 /// A mask for the low `W` bits, the only part of a 64-bit `add_mul_lo` or
 /// `add_mul_hi` operand that is read.
 #[inline]

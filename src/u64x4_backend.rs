@@ -4,12 +4,7 @@ pick! {
   if #[cfg(target_feature="avx2")] {
     pub(crate) type Inner = __m256i;
   } else {
-    #[repr(C, align(32))]
-    #[derive(Clone, Copy)]
-    pub(crate) struct Inner {
-      pub lo: u64x2,
-      pub hi: u64x2,
-    }
+    pub(crate) type Inner = Halves256<u64x2>;
   }
 }
 
@@ -805,10 +800,10 @@ impl u64x4 {
 
                 Self(result)
               } else {
-                Self(Inner {
-                  lo: u64x2::shuffle_consts_2::<I0, I1>(self.0.lo, self.0.hi),
-                  hi: u64x2::shuffle_consts_2::<I2, I3>(self.0.lo, self.0.hi),
-                })
+                cast([
+                  u64x2::shuffle_consts_2::<I0, I1>(self.0.lo, self.0.hi),
+                  u64x2::shuffle_consts_2::<I2, I3>(self.0.lo, self.0.hi),
+                ])
               }
             }
         }

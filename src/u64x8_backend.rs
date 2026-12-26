@@ -4,12 +4,7 @@ pick! {
   if #[cfg(target_feature="avx512f")] {
     pub(crate) type Inner = __m512i;
   } else {
-    #[repr(C, align(64))]
-    #[derive(Clone, Copy)]
-    pub(crate) struct Inner {
-      pub lo: u64x4,
-      pub hi: u64x4,
-    }
+    pub(crate) type Inner = Halves512<u64x4>;
   }
 }
 
@@ -789,10 +784,10 @@ impl u64x8 {
             Self(_mm512_mul_epu32(a.0, b.0))
           } else {
             // Lane-wise, so each half is independent.
-            Self(Inner {
-              lo: u64x4::mul_masked::<W>(a.0.lo, b.0.lo),
-              hi: u64x4::mul_masked::<W>(a.0.hi, b.0.hi),
-            })
+            cast([
+              u64x4::mul_masked::<W>(a.0.lo, b.0.lo),
+              u64x4::mul_masked::<W>(a.0.hi, b.0.hi),
+            ])
           }
         }
     }

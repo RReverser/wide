@@ -4,12 +4,7 @@ pick! {
   if #[cfg(target_feature="avx2")] {
     pub(crate) type Inner = __m256i;
   } else {
-    #[repr(C, align(32))]
-    #[derive(Clone, Copy)]
-    pub(crate) struct Inner {
-      pub lo: i8x16,
-      pub hi: i8x16,
-    }
+    pub(crate) type Inner = Halves256<i8x16>;
   }
 }
 
@@ -265,10 +260,10 @@ impl i8x32 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_shuffle_epi8(self.0, _mm256_adds_epu8(rhs.0, _mm256_set1_epi8(0x70))))
           } else {
-              Self(Inner {
-                lo: self.0.lo.shuffle_zeroing(rhs.0.lo.cast_unsigned()),
-                hi: self.0.hi.shuffle_zeroing(rhs.0.hi.cast_unsigned()),
-              })
+            cast([
+              self.0.lo.shuffle_zeroing(rhs.0.lo.cast_unsigned()),
+              self.0.hi.shuffle_zeroing(rhs.0.hi.cast_unsigned()),
+            ])
           }
         }
     }
@@ -279,10 +274,10 @@ impl i8x32 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_shuffle_epi8(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.shuffle(rhs.0.lo.cast_unsigned()),
-              hi: self.0.hi.shuffle(rhs.0.hi.cast_unsigned()),
-            })
+            cast([
+              self.0.lo.shuffle(rhs.0.lo.cast_unsigned()),
+              self.0.hi.shuffle(rhs.0.hi.cast_unsigned()),
+            ])
           }
         }
     }

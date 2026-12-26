@@ -4,12 +4,7 @@ pick! {
   if #[cfg(target_feature="avx")] {
     pub(crate) type Inner = __m256;
   } else {
-    #[repr(C, align(32))]
-    #[derive(Clone, Copy)]
-    pub(crate) struct Inner {
-      pub lo: f32x4,
-      pub hi: f32x4,
-    }
+    pub(crate) type Inner = Halves256<f32x4>;
   }
 }
 
@@ -1653,10 +1648,10 @@ impl f32x8 {
           if #[cfg(target_feature = "avx512f")] {
             f64x8(_mm512_cvtps_pd(self.0))
           } else if #[cfg(target_feature = "avx")] {
-            f64x8(crate::f64x8_backend::Inner {
-              lo: f64x4(_mm256_cvtps_pd(_mm256_castps256_ps128(self.0))),
-              hi: f64x4(_mm256_cvtps_pd(_mm256_extractf128_ps::<1>(self.0))),
-            })
+            cast([
+              f64x4(_mm256_cvtps_pd(_mm256_castps256_ps128(self.0))),
+              f64x4(_mm256_cvtps_pd(_mm256_extractf128_ps::<1>(self.0))),
+            ])
           } else {
             by_halves!(f32x4::to_f64, self)
           }

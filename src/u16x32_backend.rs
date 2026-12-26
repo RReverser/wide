@@ -4,12 +4,7 @@ pick! {
   if #[cfg(target_feature="avx512bw")] {
     pub(crate) type Inner = __m512i;
   } else {
-    #[repr(C, align(64))]
-    #[derive(Clone, Copy)]
-    pub(crate) struct Inner {
-      pub lo: u16x16,
-      pub hi: u16x16,
-    }
+    pub(crate) type Inner = Halves512<u16x16>;
   }
 }
 

@@ -4,12 +4,7 @@ pick! {
   if #[cfg(target_feature="avx2")] {
     pub(crate) type Inner = __m256i;
   } else {
-    #[repr(C, align(32))]
-    #[derive(Clone, Copy)]
-    pub(crate) struct Inner {
-      pub lo: u16x8,
-      pub hi: u16x8,
-    }
+    pub(crate) type Inner = Halves256<u16x8>;
   }
 }
 
@@ -748,10 +743,10 @@ impl u16x16 {
           if #[cfg(target_feature="avx2")] {
             u16x16(_mm256_cvtepu8_epi16(v.0))
           } else if #[cfg(target_feature="sse2")] {
-            Self(Inner {
-              lo: u16x8(_mm_srli_epi16::<8>(_mm_unpacklo_epi8(v.0, v.0))),
-              hi: u16x8(_mm_srli_epi16::<8>(_mm_unpackhi_epi8(v.0, v.0))),
-            })
+            cast([
+              u16x8(_mm_srli_epi16::<8>(_mm_unpacklo_epi8(v.0, v.0))),
+              u16x8(_mm_srli_epi16::<8>(_mm_unpackhi_epi8(v.0, v.0))),
+            ])
           } else {
 
             u16x16::from_array([

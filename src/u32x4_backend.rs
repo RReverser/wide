@@ -931,20 +931,20 @@ impl u32x4 {
               _mm_srli_epi64::<32>(self.0),
               _mm_srli_epi64::<32>(rhs.0));
 
-            u64x4(crate::u64x4_backend::Inner {
-              lo: u64x2(_mm_unpacklo_epi64(evenp, oddp)),
-              hi: u64x2(_mm_unpackhi_epi64(evenp, oddp))
-            })
+            cast([
+              u64x2(_mm_unpacklo_epi64(evenp, oddp)),
+              u64x2(_mm_unpackhi_epi64(evenp, oddp)),
+            ])
           } else if #[cfg(target_feature="simd128")] {
-            u64x4(crate::u64x4_backend::Inner {
-              lo: u64x2(u64x2_extmul_low_u32x4(self.0, rhs.0)),
-              hi: u64x2(u64x2_extmul_high_u32x4(self.0, rhs.0)),
-            })
+            cast([
+              u64x2(u64x2_extmul_low_u32x4(self.0, rhs.0)),
+              u64x2(u64x2_extmul_high_u32x4(self.0, rhs.0)),
+            ])
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))] {
-            u64x4(crate::u64x4_backend::Inner {
-              lo: u64x2(vmull_u32(vget_low_u32(self.0), vget_low_u32(rhs.0))),
-              hi: u64x2(vmull_u32(vget_high_u32(self.0), vget_high_u32(rhs.0))),
-            })
+            cast([
+              u64x2(vmull_u32(vget_low_u32(self.0), vget_low_u32(rhs.0))),
+              u64x2(vmull_u32(vget_high_u32(self.0), vget_high_u32(rhs.0))),
+            ])
           } else {
             let a: [u32; 4] = cast(self);
             let b: [u32; 4] = cast(rhs);

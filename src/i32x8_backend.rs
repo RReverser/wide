@@ -4,12 +4,7 @@ pick! {
   if #[cfg(target_feature="avx2")] {
     pub(crate) type Inner = __m256i;
   } else {
-    #[repr(C, align(32))]
-    #[derive(Clone, Copy)]
-    pub(crate) struct Inner {
-      pub lo: i32x4,
-      pub hi: i32x4,
-    }
+    pub(crate) type Inner = Halves256<i32x4>;
   }
 }
 
@@ -343,10 +338,10 @@ impl i32x8 {
           if #[cfg(target_feature = "avx512f")] {
             i64x8(_mm512_cvtepi32_epi64(self.0))
           } else if #[cfg(target_feature = "avx2")] {
-            i64x8(crate::i64x8_backend::Inner {
-              lo: i64x4(_mm256_cvtepi32_epi64(cast(_mm256_castps256_ps128(cast(self.0))))),
-              hi: i64x4(_mm256_cvtepi32_epi64(cast(_mm256_extractf128_ps::<1>(cast(self.0))))),
-            })
+            cast([
+              i64x4(_mm256_cvtepi32_epi64(cast(_mm256_castps256_ps128(cast(self.0))))),
+              i64x4(_mm256_cvtepi32_epi64(cast(_mm256_extractf128_ps::<1>(cast(self.0))))),
+            ])
           } else {
             by_halves!(i32x4::to_i64, self)
           }
@@ -359,10 +354,10 @@ impl i32x8 {
           if #[cfg(target_feature="avx2")] {
             i32x8(_mm256_cvtepi16_epi32(v.0))
           } else if #[cfg(target_feature="sse2")] {
-            Self(Inner {
-              lo: i32x4(_mm_srai_epi32::<16>( _mm_unpacklo_epi16(v.0, v.0))),
-              hi: i32x4(_mm_srai_epi32::<16>( _mm_unpackhi_epi16(v.0, v.0))),
-            })
+            cast([
+              i32x4(_mm_srai_epi32::<16>(_mm_unpacklo_epi16(v.0, v.0))),
+              i32x4(_mm_srai_epi32::<16>(_mm_unpackhi_epi16(v.0, v.0))),
+            ])
           } else {
             i32x8::from_array([
               i32::from(v.as_array()[0]),
@@ -384,10 +379,10 @@ impl i32x8 {
           if #[cfg(target_feature="avx2")] {
             i32x8(_mm256_cvtepu16_epi32(v.0))
           } else if #[cfg(target_feature="sse2")] {
-            Self(Inner {
-              lo: i32x4(_mm_srli_epi32::<16>( _mm_unpacklo_epi16(v.0, v.0))),
-              hi: i32x4(_mm_srli_epi32::<16>( _mm_unpackhi_epi16(v.0, v.0))),
-            })
+            cast([
+              i32x4(_mm_srli_epi32::<16>(_mm_unpacklo_epi16(v.0, v.0))),
+              i32x4(_mm_srli_epi32::<16>(_mm_unpackhi_epi16(v.0, v.0))),
+            ])
           } else {
             i32x8::from_array([
               i32::from(v.as_array()[0]),

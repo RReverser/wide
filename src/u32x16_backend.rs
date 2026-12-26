@@ -4,12 +4,7 @@ pick! {
   if #[cfg(target_feature="avx512f")] {
     pub(crate) type Inner = __m512i;
   } else {
-    #[repr(C, align(64))]
-    #[derive(Clone, Copy)]
-    pub(crate) struct Inner {
-      pub lo: u32x8,
-      pub hi: u32x8,
-    }
+    pub(crate) type Inner = Halves512<u32x8>;
   }
 }
 
@@ -733,21 +728,17 @@ impl u32x16 {
           } else if #[cfg(target_feature = "avx2")] {
             let lo: __m128i = _mm256_extractf128_si256::<0>(v.0);
             let hi: __m128i = _mm256_extractf128_si256::<1>(v.0);
-            Self(Inner {
-              lo: u32x8(_mm256_cvtepu16_epi32(lo)),
-              hi: u32x8(_mm256_cvtepu16_epi32(hi)),
-            })
+            cast([
+              u32x8(_mm256_cvtepu16_epi32(lo)),
+              u32x8(_mm256_cvtepu16_epi32(hi)),
+            ])
           } else if #[cfg(target_feature = "sse2")] {
-            Self(Inner {
-              lo: u32x8(crate::u32x8_backend::Inner {
-                lo: u32x4(_mm_srli_epi32::<16>(_mm_unpacklo_epi16(v.0.lo.0, v.0.lo.0))),
-                hi: u32x4(_mm_srli_epi32::<16>(_mm_unpackhi_epi16(v.0.lo.0, v.0.lo.0))),
-              }),
-              hi: u32x8(crate::u32x8_backend::Inner {
-                lo: u32x4(_mm_srli_epi32::<16>(_mm_unpacklo_epi16(v.0.hi.0, v.0.hi.0))),
-                hi: u32x4(_mm_srli_epi32::<16>(_mm_unpackhi_epi16(v.0.hi.0, v.0.hi.0))),
-              }),
-            })
+            cast([
+              u32x4(_mm_srli_epi32::<16>(_mm_unpacklo_epi16(v.0.lo.0, v.0.lo.0))),
+              u32x4(_mm_srli_epi32::<16>(_mm_unpackhi_epi16(v.0.lo.0, v.0.lo.0))),
+              u32x4(_mm_srli_epi32::<16>(_mm_unpacklo_epi16(v.0.hi.0, v.0.hi.0))),
+              u32x4(_mm_srli_epi32::<16>(_mm_unpackhi_epi16(v.0.hi.0, v.0.hi.0))),
+            ])
           } else {
             // Portable fallback
             let arr = v.as_array();
