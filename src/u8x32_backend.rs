@@ -404,24 +404,12 @@ safe_target_feature! {
 impl u8x32 {
     #[inline]
     pub(crate) fn neg_backend(self) -> Self {
-        pick! {
-            if #[cfg(target_feature = "avx2")] {
-                Self::default() - self
-            } else {
-                by_halves!(u8x16::neg_backend, self)
-            }
-        }
+        Self::ZERO - self
     }
 
     #[inline]
     pub(crate) fn not_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            self ^ Self::MAX
-          } else {
-            by_halves!(u8x16::not_backend, self)
-          }
-        }
+        self ^ Self::MAX
     }
 
     #[inline]

@@ -305,48 +305,19 @@ safe_target_feature! {
 impl i64x8 {
     #[inline]
     pub(crate) fn abs_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512f")] {
-            // AVX512 might have this, unsure for now
-            let arr: [i64; 8] = cast(self);
-            cast(
-              [
-                arr[0].wrapping_abs(),
-                arr[1].wrapping_abs(),
-                arr[2].wrapping_abs(),
-                arr[3].wrapping_abs(),
-                arr[4].wrapping_abs(),
-                arr[5].wrapping_abs(),
-                arr[6].wrapping_abs(),
-                arr[7].wrapping_abs(),
-              ])
-          } else {
-            by_halves!(i64x4::abs, self)
-          }
-        }
+        let is_negative = self.is_negative();
+        // This trick efficiently performs `is_negative.select(!self + 1, self)`
+        (self ^ is_negative) - is_negative
     }
 
     #[inline]
     pub(crate) fn is_positive_backend(self) -> Self {
-        pick! {
-          if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
-            // `neon` has dedicated greater-than-zero intrinsics.
-            by_halves!(i64x4::is_positive, self)
-          } else {
-            self.simd_gt(Self::ZERO)
-          }
-        }
+        self.simd_gt(Self::ZERO)
     }
 
     #[inline]
     pub(crate) fn is_negative_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature = "avx512f")] {
-            Self(_mm512_srai_epi64::<63>(self.0))
-          } else {
-            by_halves!(i64x4::is_negative, self)
-          }
-        }
+        self.simd_lt(Self::ZERO)
     }
 
     #[inline]

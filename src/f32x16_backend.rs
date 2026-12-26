@@ -185,13 +185,7 @@ impl f32x16 {
 
     #[inline]
     pub(crate) fn not_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512dq")] {
-            Self(_mm512_xor_ps(self.0, _mm512_set1_ps(f32::from_bits(u32::MAX))))
-          } else {
-            by_halves!(f32x8::not_backend, self)
-          }
-        }
+        self ^ const { Self::from_bits(u32x16::MAX) }
     }
 
     #[inline]

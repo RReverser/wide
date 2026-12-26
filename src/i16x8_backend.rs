@@ -483,71 +483,35 @@ safe_target_feature! {
 impl i16x8 {
     #[inline]
     pub(crate) fn abs_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="ssse3")] {
-            Self(_mm_abs_epi16(self.0))
-          } else if #[cfg(target_feature="sse2")] {
-            let mask = _mm_srai_epi16::<15>(self.0);
-            Self(_mm_xor_si128(_mm_add_epi16(self.0, mask), mask))
-          } else if #[cfg(target_feature="simd128")] {
-            Self(i16x8_abs(self.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            Self(vabsq_s16(self.0))
-          } else {
-            let arr: [i16; 8] = cast(self);
-            cast(
-              [
-                arr[0].wrapping_abs(),
-                arr[1].wrapping_abs(),
-                arr[2].wrapping_abs(),
-                arr[3].wrapping_abs(),
-                arr[4].wrapping_abs(),
-                arr[5].wrapping_abs(),
-                arr[6].wrapping_abs(),
-                arr[7].wrapping_abs(),
-              ])
-          }
-        }
+        let is_negative = self.is_negative();
+        // This trick efficiently performs `is_negative.select(!self + 1, self)`
+        (self ^ is_negative) - is_negative
     }
 
     #[inline]
     pub(crate) fn is_positive_backend(self) -> Self {
-        pick! {
-          if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
-            Self(vreinterpretq_s16_u16(vcgtzq_s16(self.0)))
-          } else {
-            self.simd_gt(Self::ZERO)
-          }
-        }
+        self.simd_gt(Self::ZERO)
     }
 
     #[inline]
     pub(crate) fn is_negative_backend(self) -> Self {
-        pick! {
-          if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
-            Self(vreinterpretq_s16_u16(vcltzq_s16(self.0)))
-          } else if #[cfg(target_feature = "sse2")] {
-            Self(_mm_srai_epi16::<15>(self.0))
-          } else {
-            self.simd_lt(Self::ZERO)
-          }
-        }
+        self.simd_lt(Self::ZERO)
     }
 
     #[inline]
     pub(crate) fn saturating_neg_backend(self) -> Self {
         pick! {
-            if #[cfg(target_feature="sse2")] {
-                Self(_mm_subs_epi16(_mm_setzero_si128(), self.0))
-            } else if #[cfg(target_feature="simd128")] {
-                Self(i16x8_sub_sat(Self::ZERO.0, self.0))
-            } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-                Self(vqnegq_s16(self.0))
-            } else {
-                // Efficient computation of
-                // `-self + self.simd_eq(Self::MIN).select(-Self::ONE, Self::ZERO)`
-                self.simd_eq(Self::MIN) - self
-            }
+          if #[cfg(any(
+            target_feature = "sse2",
+            target_feature = "simd128",
+            all(target_feature = "neon", target_arch = "aarch64"),
+          ))] {
+            Self::ZERO.saturating_sub(self)
+          } else {
+            // Efficient computation of
+            // `-self + self.simd_eq(Self::MIN).select(-Self::ONE, Self::ZERO)`
+            self.simd_eq(Self::MIN) - self
+          }
         }
     }
 

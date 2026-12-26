@@ -188,45 +188,29 @@ safe_target_feature! {
 impl i8x64 {
     #[inline]
     pub(crate) fn abs_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512bw")] {
-            Self(_mm512_abs_epi8(self.0))
-          } else {
-            by_halves!(i8x32::abs, self)
-          }
-        }
+        let is_negative = self.is_negative();
+        // This trick efficiently performs `is_negative.select(!self + 1, self)`
+        (self ^ is_negative) - is_negative
     }
 
     #[inline]
     pub(crate) fn is_positive_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512bw")] {
-            self.simd_gt(Self::ZERO)
-          } else {
-            by_halves!(i8x32::is_positive, self)
-          }
-        }
+        self.simd_gt(Self::ZERO)
     }
 
     #[inline]
     pub(crate) fn is_negative_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512bw")] {
-            self.simd_lt(Self::ZERO)
-          } else {
-            by_halves!(i8x32::is_negative, self)
-          }
-        }
+        self.simd_lt(Self::ZERO)
     }
 
     #[inline]
     pub(crate) fn saturating_neg_backend(self) -> Self {
         pick! {
-            if #[cfg(target_feature="avx512bw")] {
-                Self(_mm512_subs_epi8(_mm512_setzero_si512(), self.0))
-            } else {
-                by_halves!(i8x32::saturating_neg, self)
-            }
+          if #[cfg(target_feature="avx512bw")] {
+            Self::ZERO.saturating_sub(self)
+          } else {
+            by_halves!(i8x32::saturating_neg, self)
+          }
         }
     }
 

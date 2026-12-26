@@ -377,24 +377,12 @@ safe_target_feature! {
 impl u16x32 {
     #[inline]
     pub(crate) fn neg_backend(self) -> Self {
-        pick! {
-            if #[cfg(target_feature = "avx512bw")] {
-                Self::default() - self
-            } else {
-                by_halves!(u16x16::neg_backend, self)
-            }
-        }
+        Self::ZERO - self
     }
 
     #[inline]
     pub(crate) fn not_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512bw")] {
-            Self(_mm512_xor_si512(self.0, _mm512_set1_epi16(-1)))
-          } else {
-            by_halves!(u16x16::not_backend, self)
-          }
-        }
+        self ^ Self::MAX
     }
 
     #[inline]

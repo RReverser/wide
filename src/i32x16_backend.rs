@@ -247,36 +247,19 @@ safe_target_feature! {
 impl i32x16 {
     #[inline]
     pub(crate) fn abs_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512bw")] {
-            Self(_mm512_abs_epi32(self.0))
-          } else {
-            by_halves!(i32x8::abs, self)
-          }
-        }
+        let is_negative = self.is_negative();
+        // This trick efficiently performs `is_negative.select(!self + 1, self)`
+        (self ^ is_negative) - is_negative
     }
 
     #[inline]
     pub(crate) fn is_positive_backend(self) -> Self {
-        pick! {
-          if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
-            // `neon` has dedicated greater-than-zero intrinsics.
-            by_halves!(i32x8::is_positive, self)
-          } else {
-            self.simd_gt(Self::ZERO)
-          }
-        }
+        self.simd_gt(Self::ZERO)
     }
 
     #[inline]
     pub(crate) fn is_negative_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature = "avx512f")] {
-            Self(_mm512_srai_epi32::<31>(self.0))
-          } else {
-            by_halves!(i32x8::is_negative, self)
-          }
-        }
+        self.simd_lt(Self::ZERO)
     }
 
     #[inline]

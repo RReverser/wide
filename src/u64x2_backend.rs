@@ -425,18 +425,12 @@ safe_target_feature! {
 impl u64x2 {
     #[inline]
     pub(crate) fn neg_backend(self) -> Self {
-        pick! {
-            if #[cfg(all(target_arch = "aarch64", target_feature = "neon"))] {
-                Self(vreinterpretq_u64_s64(vnegq_s64(vreinterpretq_s64_u64(self.0))))
-            } else {
-                Self::default() - self
-            }
-        }
+        Self::ZERO - self
     }
 
     #[inline]
     pub(crate) fn not_backend(self) -> Self {
-        self ^ cast::<u128, u64x2>(u128::MAX)
+        self ^ Self::MAX
     }
 
     #[inline]

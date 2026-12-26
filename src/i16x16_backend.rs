@@ -219,46 +219,29 @@ safe_target_feature! {
 impl i16x16 {
     #[inline]
     pub(crate) fn abs_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            Self(_mm256_abs_epi16(self.0))
-          } else {
-            by_halves!(i16x8::abs, self)
-          }
-        }
+        let is_negative = self.is_negative();
+        // This trick efficiently performs `is_negative.select(!self + 1, self)`
+        (self ^ is_negative) - is_negative
     }
 
     #[inline]
     pub(crate) fn is_positive_backend(self) -> Self {
-        pick! {
-          if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
-            // `neon` has dedicated greater-than-zero intrinsics.
-            by_halves!(i16x8::is_positive, self)
-          } else {
-            self.simd_gt(Self::ZERO)
-          }
-        }
+        self.simd_gt(Self::ZERO)
     }
 
     #[inline]
     pub(crate) fn is_negative_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature = "avx2")] {
-            Self(_mm256_srai_epi16::<15>(self.0))
-          } else {
-            by_halves!(i16x8::is_negative, self)
-          }
-        }
+        self.simd_lt(Self::ZERO)
     }
 
     #[inline]
     pub(crate) fn saturating_neg_backend(self) -> Self {
         pick! {
-            if #[cfg(target_feature="avx2")] {
-                Self(_mm256_subs_epi16(_mm256_setzero_si256(), self.0))
-            } else {
-                by_halves!(i16x8::saturating_neg, self)
-            }
+          if #[cfg(target_feature="avx2")] {
+            Self::ZERO.saturating_sub(self)
+          } else {
+            by_halves!(i16x8::saturating_neg, self)
+          }
         }
     }
 

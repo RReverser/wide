@@ -185,13 +185,7 @@ impl f64x8 {
 
     #[inline]
     pub(crate) fn not_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512dq")] {
-            Self(_mm512_xor_pd(self.0, _mm512_set1_pd(f64::from_bits(u64::MAX))))
-          } else {
-            by_halves!(f64x4::not_backend, self)
-          }
-        }
+        self ^ const { Self::from_bits(u64x8::MAX) }
     }
 
     #[inline]

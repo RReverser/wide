@@ -442,51 +442,19 @@ safe_target_feature! {
 impl i32x4 {
     #[inline]
     pub(crate) fn abs_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="ssse3")] {
-            Self(_mm_abs_epi32(self.0))
-          } else if #[cfg(target_feature="sse2")] {
-            let is_negative = self.is_negative();
-            // This trick efficiently performs `is_negative.select(!self + 1, self)`
-            (self ^ is_negative) - is_negative
-          } else if #[cfg(target_feature="simd128")] {
-            Self(i32x4_abs(self.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            Self(vabsq_s32(self.0))
-          } else {
-            let arr: [i32; 4] = cast(self);
-            cast([
-              arr[0].wrapping_abs(),
-              arr[1].wrapping_abs(),
-              arr[2].wrapping_abs(),
-              arr[3].wrapping_abs(),
-            ])
-          }
-        }
+        let is_negative = self.is_negative();
+        // This trick efficiently performs `is_negative.select(!self + 1, self)`
+        (self ^ is_negative) - is_negative
     }
 
     #[inline]
     pub(crate) fn is_positive_backend(self) -> Self {
-        pick! {
-          if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
-            Self(vreinterpretq_s32_u32(vcgtzq_s32(self.0)))
-          } else {
-            self.simd_gt(Self::ZERO)
-          }
-        }
+        self.simd_gt(Self::ZERO)
     }
 
     #[inline]
     pub(crate) fn is_negative_backend(self) -> Self {
-        pick! {
-          if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
-            Self(vreinterpretq_s32_u32(vcltzq_s32(self.0)))
-          } else if #[cfg(target_feature = "sse2")] {
-            Self(_mm_srai_epi32::<31>(self.0))
-          } else {
-            self.simd_lt(Self::ZERO)
-          }
-        }
+        self.simd_lt(Self::ZERO)
     }
 
     #[inline]

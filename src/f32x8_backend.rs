@@ -211,14 +211,7 @@ impl f32x8 {
 
     #[inline]
     pub(crate) fn not_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx")] {
-            let all_bits = const { Self::from_bits(u32x8::MAX) };
-            self ^ all_bits
-          } else {
-            by_halves!(f32x4::not_backend, self)
-          }
-        }
+        self ^ const { Self::from_bits(u32x8::MAX) }
     }
 
     #[inline]

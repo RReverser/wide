@@ -175,14 +175,7 @@ impl f64x4 {
 
     #[inline]
     pub(crate) fn not_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx")] {
-            let all_bits = const { Self::from_bits(u64x4::MAX) };
-            self ^ all_bits
-          } else {
-            by_halves!(f64x2::not_backend, self)
-          }
-        }
+        self ^ const { Self::from_bits(u64x4::MAX) }
     }
 
     #[inline]

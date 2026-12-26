@@ -251,7 +251,7 @@ impl f32x4 {
 
     #[inline]
     pub(crate) fn not_backend(self) -> Self {
-        self ^ cast::<u128, f32x4>(u128::MAX)
+        self ^ const { Self::from_bits(u32x4::MAX) }
     }
 
     #[inline]

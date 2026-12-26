@@ -231,21 +231,7 @@ impl f64x2 {
 
     #[inline]
     pub(crate) fn not_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="sse2")] {
-            let all_bits = const { Self::from_bits(u64x2::MAX) };
-            self ^ all_bits
-          } else if #[cfg(target_feature="simd128")] {
-            Self(v128_not(self.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            Self(vreinterpretq_f64_u32(vmvnq_u32(vreinterpretq_u32_f64(self.0))))
-          } else {
-            Self::from_array([
-              f64::from_bits(!self.0.arr[0].to_bits()),
-              f64::from_bits(!self.0.arr[1].to_bits()),
-            ])
-          }
-        }
+        self ^ const { Self::from_bits(u64x2::MAX) }
     }
 
     #[inline]
