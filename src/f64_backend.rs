@@ -1,7 +1,7 @@
 #[cfg(not(feature = "std"))]
 use bytemuck::must_cast as cast;
 
-use crate::{f64x2, f64x4, f64x8, i64x2, i64x4, i64x8};
+use crate::{f64x2, f64x4, i64x2, i64x4};
 
 macro_rules! n {
     ($f64xN:ident, $i64xN:ident) => {
@@ -119,7 +119,6 @@ macro_rules! n {
 }
 n!(f64x2, i64x2);
 n!(f64x4, i64x4);
-n!(f64x8, i64x8);
 
 /// The vectorized algorithm from `fearless-simd` does not work in all cases,
 /// and sometimes falls back to a scalar implementation.

@@ -683,9 +683,6 @@ impl f32x16 {
         pick! {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_fmadd_ps(self.0, a.0, b.0))
-          } else if #[cfg(target_feature="avx512f")] {
-            // still want to use 512 bit ops
-            (self * a) + b
           } else {
             by_halves!(f32x8::mul_add, self, a, b)
           }
@@ -708,9 +705,6 @@ impl f32x16 {
         pick! {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_fmsub_ps(self.0, a.0, b.0))
-          } else if #[cfg(target_feature="avx512f")] {
-            // still want to use 512 bit ops
-            (self * a) - b
           } else {
             by_halves!(f32x8::mul_sub, self, a, b)
           }
@@ -733,9 +727,6 @@ impl f32x16 {
         pick! {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_fnmadd_ps(self.0, a.0, b.0))
-          } else if #[cfg(target_feature="avx512f")] {
-            // still want to use 512 bit ops
-            b - (self * a)
           } else {
             by_halves!(f32x8::mul_neg_add, self, a, b)
           }
@@ -758,9 +749,6 @@ impl f32x16 {
         pick! {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_fnmsub_ps(self.0, a.0, b.0))
-          } else if #[cfg(target_feature="avx512f")] {
-            // still want to use 512 bit ops
-            -(self * a) - b
           } else {
             by_halves!(f32x8::mul_neg_sub, self, a, b)
           }

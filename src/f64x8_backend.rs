@@ -666,8 +666,6 @@ impl f64x8 {
         pick! {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_fmadd_pd(self.0, a.0, b.0))
-          } else if #[cfg(target_feature = "avx512f")] {
-            Self::software_mul_add(self, a, b)
           } else {
             by_halves!(f64x4::mul_add_precise, self, a, b)
           }
@@ -679,9 +677,6 @@ impl f64x8 {
         pick! {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_fmadd_pd(self.0, a.0, b.0))
-          } else if #[cfg(target_feature="avx512f")] {
-            // still want to use 512 bit ops
-            (self * a) + b
           } else {
             by_halves!(f64x4::mul_add, self, a, b)
           }
@@ -693,8 +688,6 @@ impl f64x8 {
         pick! {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_fmsub_pd(self.0, a.0, b.0))
-          } else if #[cfg(target_feature = "avx512f")] {
-            Self::software_mul_add(self, a, -b)
           } else {
             by_halves!(f64x4::mul_sub_precise, self, a, b)
           }
@@ -706,9 +699,6 @@ impl f64x8 {
         pick! {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_fmsub_pd(self.0, a.0, b.0))
-          } else if #[cfg(target_feature="avx512f")] {
-            // still want to use 512 bit ops
-            (self * a) - b
           } else {
             by_halves!(f64x4::mul_sub, self, a, b)
           }
@@ -720,8 +710,6 @@ impl f64x8 {
         pick! {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_fnmadd_pd(self.0, a.0, b.0))
-          } else if #[cfg(target_feature = "avx512f")] {
-            Self::software_mul_add(self, -a, b)
           } else {
             by_halves!(f64x4::mul_neg_add_precise, self, a, b)
           }
@@ -733,9 +721,6 @@ impl f64x8 {
         pick! {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_fnmadd_pd(self.0, a.0, b.0))
-          } else if #[cfg(target_feature="avx512f")] {
-            // still want to use 512 bit ops
-            b - (self * a)
           } else {
             by_halves!(f64x4::mul_neg_add, self, a, b)
           }
@@ -747,8 +732,6 @@ impl f64x8 {
         pick! {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_fnmsub_pd(self.0, a.0, b.0))
-          } else if #[cfg(target_feature = "avx512f")] {
-            Self::software_mul_add(self, -a, -b)
           } else {
             by_halves!(f64x4::mul_neg_sub_precise, self, a, b)
           }
@@ -758,14 +741,11 @@ impl f64x8 {
     #[inline]
     pub(crate) fn mul_neg_sub_backend(self, a: Self, b: Self) -> Self {
         pick! {
-           if #[cfg(target_feature="avx512f")] {
-             Self(_mm512_fnmsub_pd(self.0, a.0, b.0))
-            } else if #[cfg(target_feature="avx512f")] {
-              // still want to use 512 bit ops
-              -(self * a) - b
-            } else {
-             by_halves!(f64x4::mul_neg_sub, self, a, b)
-           }
+          if #[cfg(target_feature="avx512f")] {
+            Self(_mm512_fnmsub_pd(self.0, a.0, b.0))
+          } else {
+            by_halves!(f64x4::mul_neg_sub, self, a, b)
+          }
         }
     }
 
