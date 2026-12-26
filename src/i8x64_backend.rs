@@ -44,30 +44,12 @@ impl i8x64 {
 
     #[inline]
     pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512bw")] {
-            Self(_mm512_maskz_mov_epi8(
-              _mm512_cmp_epi8_mask::<{_MM_CMPINT_LE}>(self.0, rhs.0),
-              _mm512_set1_epi8(-1),
-            ))
-          } else {
-            by_halves!(i8x32::simd_le, self, rhs)
-          }
-        }
+        !self.simd_gt(rhs)
     }
 
     #[inline]
     pub(crate) fn simd_ge_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512bw")] {
-            Self(_mm512_maskz_mov_epi8(
-              _mm512_cmp_epi8_mask::<{_MM_CMPINT_NLT}>(self.0, rhs.0),
-              _mm512_set1_epi8(-1),
-            ))
-          } else {
-            by_halves!(i8x32::simd_ge, self, rhs)
-          }
-        }
+        !self.simd_lt(rhs)
     }
 }
 }

@@ -53,16 +53,7 @@ impl f32x16 {
 
     #[inline]
     pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512f")] {
-            Self(_mm512_maskz_mov_ps(
-              _mm512_cmp_ps_mask::<{_CMP_LT_OQ}>(self.0, rhs.0),
-              _mm512_castsi512_ps(_mm512_set1_epi32(-1)),
-            ))
-          } else {
-            by_halves!(f32x8::simd_lt, self, rhs)
-          }
-        }
+        rhs.simd_gt(self)
     }
 
     #[inline]
@@ -81,16 +72,7 @@ impl f32x16 {
 
     #[inline]
     pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512f")] {
-            Self(_mm512_maskz_mov_ps(
-              _mm512_cmp_ps_mask::<{_CMP_LE_OQ}>(self.0, rhs.0),
-              _mm512_castsi512_ps(_mm512_set1_epi32(-1)),
-            ))
-          } else {
-            by_halves!(f32x8::simd_le, self, rhs)
-          }
-        }
+        rhs.simd_ge(self)
     }
 
     #[inline]

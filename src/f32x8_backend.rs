@@ -47,13 +47,7 @@ impl f32x8 {
 
     #[inline]
     pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx")] {
-            Self(_mm256_cmp_ps::<{_CMP_LT_OQ}>(self.0, rhs.0))
-          } else {
-            by_halves!(f32x4::simd_lt, self, rhs)
-          }
-        }
+        rhs.simd_gt(self)
     }
 
     #[inline]
@@ -69,13 +63,7 @@ impl f32x8 {
 
     #[inline]
     pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx")] {
-            Self(_mm256_cmp_ps::<{_CMP_LE_OQ}>(self.0, rhs.0))
-          } else {
-            by_halves!(f32x4::simd_le, self, rhs)
-          }
-        }
+        rhs.simd_ge(self)
     }
 
     #[inline]

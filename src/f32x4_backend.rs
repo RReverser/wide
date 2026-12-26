@@ -68,22 +68,7 @@ impl f32x4 {
 
     #[inline]
     pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="sse")] {
-            Self(_mm_cmplt_ps(self.0, rhs.0))
-          } else if #[cfg(target_feature="simd128")] {
-            Self(f32x4_lt(self.0, rhs.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            Self(vreinterpretq_f32_u32(vcltq_f32(self.0, rhs.0)))
-          } else {
-            Self::from_array([
-              if self.0.arr[0] < rhs.0.arr[0] { f32::from_bits(u32::MAX) } else { 0.0 },
-              if self.0.arr[1] < rhs.0.arr[1] { f32::from_bits(u32::MAX) } else { 0.0 },
-              if self.0.arr[2] < rhs.0.arr[2] { f32::from_bits(u32::MAX) } else { 0.0 },
-              if self.0.arr[3] < rhs.0.arr[3] { f32::from_bits(u32::MAX) } else { 0.0 },
-            ])
-          }
-        }
+        rhs.simd_gt(self)
     }
 
     #[inline]
@@ -108,22 +93,7 @@ impl f32x4 {
 
     #[inline]
     pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="sse")] {
-            Self(_mm_cmple_ps(self.0, rhs.0))
-          } else if #[cfg(target_feature="simd128")] {
-            Self(f32x4_le(self.0, rhs.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            Self(vreinterpretq_f32_u32(vcleq_f32(self.0, rhs.0)))
-          } else {
-            Self::from_array([
-              if self.0.arr[0] <= rhs.0.arr[0] { f32::from_bits(u32::MAX) } else { 0.0 },
-              if self.0.arr[1] <= rhs.0.arr[1] { f32::from_bits(u32::MAX) } else { 0.0 },
-              if self.0.arr[2] <= rhs.0.arr[2] { f32::from_bits(u32::MAX) } else { 0.0 },
-              if self.0.arr[3] <= rhs.0.arr[3] { f32::from_bits(u32::MAX) } else { 0.0 },
-            ])
-          }
-        }
+        rhs.simd_ge(self)
     }
 
     #[inline]

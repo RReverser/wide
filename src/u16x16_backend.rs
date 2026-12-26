@@ -36,13 +36,7 @@ impl u16x16 {
 
     #[inline]
     pub(crate) fn simd_ne_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            !self.simd_eq(rhs)
-          } else {
-            by_halves!(u16x8::simd_ne, self, rhs)
-          }
-        }
+        !self.simd_eq(rhs)
     }
 
     #[inline]
@@ -69,24 +63,12 @@ impl u16x16 {
 
     #[inline]
     pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            !self.simd_gt(rhs)
-          } else {
-            by_halves!(u16x8::simd_le, self, rhs)
-          }
-        }
+        !self.simd_gt(rhs)
     }
 
     #[inline]
     pub(crate) fn simd_ge_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            !self.simd_lt(rhs)
-          } else {
-            by_halves!(u16x8::simd_ge, self, rhs)
-          }
-        }
+        !self.simd_lt(rhs)
     }
 
     #[inline]

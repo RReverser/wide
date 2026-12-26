@@ -48,22 +48,7 @@ impl u32x4 {
 
     #[inline]
     pub(crate) fn simd_ne_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="sse2")] {
-            !self.simd_eq(rhs)
-          } else if #[cfg(target_feature="simd128")] {
-            Self(u32x4_ne(self.0, rhs.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            !self.simd_eq(rhs)
-          } else {
-            Self::from_array([
-              if self.0.arr[0] != rhs.0.arr[0] { u32::MAX } else { 0 },
-              if self.0.arr[1] != rhs.0.arr[1] { u32::MAX } else { 0 },
-              if self.0.arr[2] != rhs.0.arr[2] { u32::MAX } else { 0 },
-              if self.0.arr[3] != rhs.0.arr[3] { u32::MAX } else { 0 },
-            ])
-          }
-        }
+        !self.simd_eq(rhs)
     }
 
     #[inline]
@@ -96,42 +81,12 @@ impl u32x4 {
 
     #[inline]
     pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="sse2")] {
-            !self.simd_gt(rhs)
-          } else if #[cfg(target_feature="simd128")] {
-            Self(u32x4_le(self.0, rhs.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            !self.simd_gt(rhs)
-          } else {
-            Self::from_array([
-              if self.0.arr[0] <= rhs.0.arr[0] { u32::MAX } else { 0 },
-              if self.0.arr[1] <= rhs.0.arr[1] { u32::MAX } else { 0 },
-              if self.0.arr[2] <= rhs.0.arr[2] { u32::MAX } else { 0 },
-              if self.0.arr[3] <= rhs.0.arr[3] { u32::MAX } else { 0 },
-            ])
-          }
-        }
+        !self.simd_gt(rhs)
     }
 
     #[inline]
     pub(crate) fn simd_ge_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="sse2")] {
-            !self.simd_lt(rhs)
-          } else if #[cfg(target_feature="simd128")] {
-            Self(u32x4_ge(self.0, rhs.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            !self.simd_lt(rhs)
-          } else {
-            Self::from_array([
-              if self.0.arr[0] >= rhs.0.arr[0] { u32::MAX } else { 0 },
-              if self.0.arr[1] >= rhs.0.arr[1] { u32::MAX } else { 0 },
-              if self.0.arr[2] >= rhs.0.arr[2] { u32::MAX } else { 0 },
-              if self.0.arr[3] >= rhs.0.arr[3] { u32::MAX } else { 0 },
-            ])
-          }
-        }
+        !self.simd_lt(rhs)
     }
 
     #[inline]

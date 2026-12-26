@@ -64,20 +64,7 @@ impl f64x2 {
 
     #[inline]
     pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="sse2")] {
-            Self(_mm_cmplt_pd(self.0, rhs.0))
-          } else if #[cfg(target_feature="simd128")] {
-            Self(f64x2_lt(self.0, rhs.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            Self(vreinterpretq_f64_u64(vcltq_f64(self.0, rhs.0)))
-          } else {
-            Self::from_array([
-              if self.0.arr[0] < rhs.0.arr[0] { f64::from_bits(u64::MAX) } else { 0.0 },
-              if self.0.arr[1] < rhs.0.arr[1] { f64::from_bits(u64::MAX) } else { 0.0 },
-            ])
-          }
-        }
+        rhs.simd_gt(self)
     }
 
     #[inline]
@@ -100,20 +87,7 @@ impl f64x2 {
 
     #[inline]
     pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="sse2")] {
-            Self(_mm_cmple_pd(self.0, rhs.0))
-          } else if #[cfg(target_feature="simd128")] {
-            Self(f64x2_le(self.0, rhs.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            Self(vreinterpretq_f64_u64(vcleq_f64(self.0, rhs.0)))
-          } else {
-            Self::from_array([
-              if self.0.arr[0] <= rhs.0.arr[0] { f64::from_bits(u64::MAX) } else { 0.0 },
-              if self.0.arr[1] <= rhs.0.arr[1] { f64::from_bits(u64::MAX) } else { 0.0 },
-            ])
-          }
-        }
+        rhs.simd_ge(self)
     }
 
     #[inline]

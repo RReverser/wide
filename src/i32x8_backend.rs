@@ -25,13 +25,7 @@ safe_target_feature! {
 impl i32x8 {
     #[inline]
     pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            Self(_mm256_cmpgt_epi32(rhs.0, self.0))
-          } else {
-            by_halves!(i32x4::simd_lt, self, rhs)
-          }
-        }
+        rhs.simd_gt(self)
     }
 
     #[inline]
@@ -47,24 +41,12 @@ impl i32x8 {
 
     #[inline]
     pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            !self.simd_gt(rhs)
-          } else {
-            by_halves!(i32x4::simd_le, self, rhs)
-          }
-        }
+        !self.simd_gt(rhs)
     }
 
     #[inline]
     pub(crate) fn simd_ge_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            !self.simd_lt(rhs)
-          } else {
-            by_halves!(i32x4::simd_ge, self, rhs)
-          }
-        }
+        !self.simd_lt(rhs)
     }
 }
 }

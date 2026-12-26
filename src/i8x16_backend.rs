@@ -28,34 +28,7 @@ safe_target_feature! {
 impl i8x16 {
     #[inline]
     pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="sse2")] {
-            Self(_mm_cmplt_epi8(self.0, rhs.0))
-          } else if #[cfg(target_feature="simd128")] {
-            Self(i8x16_lt(self.0, rhs.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            Self(vreinterpretq_s8_u8(vcltq_s8(self.0, rhs.0)))
-          } else {
-            Self::from_array([
-              if self.0.arr[0] < rhs.0.arr[0] { -1 } else { 0 },
-              if self.0.arr[1] < rhs.0.arr[1] { -1 } else { 0 },
-              if self.0.arr[2] < rhs.0.arr[2] { -1 } else { 0 },
-              if self.0.arr[3] < rhs.0.arr[3] { -1 } else { 0 },
-              if self.0.arr[4] < rhs.0.arr[4] { -1 } else { 0 },
-              if self.0.arr[5] < rhs.0.arr[5] { -1 } else { 0 },
-              if self.0.arr[6] < rhs.0.arr[6] { -1 } else { 0 },
-              if self.0.arr[7] < rhs.0.arr[7] { -1 } else { 0 },
-              if self.0.arr[8] < rhs.0.arr[8] { -1 } else { 0 },
-              if self.0.arr[9] < rhs.0.arr[9] { -1 } else { 0 },
-              if self.0.arr[10] < rhs.0.arr[10] { -1 } else { 0 },
-              if self.0.arr[11] < rhs.0.arr[11] { -1 } else { 0 },
-              if self.0.arr[12] < rhs.0.arr[12] { -1 } else { 0 },
-              if self.0.arr[13] < rhs.0.arr[13] { -1 } else { 0 },
-              if self.0.arr[14] < rhs.0.arr[14] { -1 } else { 0 },
-              if self.0.arr[15] < rhs.0.arr[15] { -1 } else { 0 },
-            ])
-          }
-        }
+        rhs.simd_gt(self)
     }
 
     #[inline]
@@ -92,66 +65,12 @@ impl i8x16 {
 
     #[inline]
     pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="sse2")] {
-            !self.simd_gt(rhs)
-          } else if #[cfg(target_feature="simd128")] {
-            Self(i8x16_le(self.0, rhs.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            !self.simd_gt(rhs)
-          } else {
-            Self::from_array([
-              if self.0.arr[0] <= rhs.0.arr[0] { -1 } else { 0 },
-              if self.0.arr[1] <= rhs.0.arr[1] { -1 } else { 0 },
-              if self.0.arr[2] <= rhs.0.arr[2] { -1 } else { 0 },
-              if self.0.arr[3] <= rhs.0.arr[3] { -1 } else { 0 },
-              if self.0.arr[4] <= rhs.0.arr[4] { -1 } else { 0 },
-              if self.0.arr[5] <= rhs.0.arr[5] { -1 } else { 0 },
-              if self.0.arr[6] <= rhs.0.arr[6] { -1 } else { 0 },
-              if self.0.arr[7] <= rhs.0.arr[7] { -1 } else { 0 },
-              if self.0.arr[8] <= rhs.0.arr[8] { -1 } else { 0 },
-              if self.0.arr[9] <= rhs.0.arr[9] { -1 } else { 0 },
-              if self.0.arr[10] <= rhs.0.arr[10] { -1 } else { 0 },
-              if self.0.arr[11] <= rhs.0.arr[11] { -1 } else { 0 },
-              if self.0.arr[12] <= rhs.0.arr[12] { -1 } else { 0 },
-              if self.0.arr[13] <= rhs.0.arr[13] { -1 } else { 0 },
-              if self.0.arr[14] <= rhs.0.arr[14] { -1 } else { 0 },
-              if self.0.arr[15] <= rhs.0.arr[15] { -1 } else { 0 },
-            ])
-          }
-        }
+        !self.simd_gt(rhs)
     }
 
     #[inline]
     pub(crate) fn simd_ge_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="sse2")] {
-            !self.simd_lt(rhs)
-          } else if #[cfg(target_feature="simd128")] {
-            Self(i8x16_ge(self.0, rhs.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            !self.simd_lt(rhs)
-          } else {
-            Self::from_array([
-              if self.0.arr[0] >= rhs.0.arr[0] { -1 } else { 0 },
-              if self.0.arr[1] >= rhs.0.arr[1] { -1 } else { 0 },
-              if self.0.arr[2] >= rhs.0.arr[2] { -1 } else { 0 },
-              if self.0.arr[3] >= rhs.0.arr[3] { -1 } else { 0 },
-              if self.0.arr[4] >= rhs.0.arr[4] { -1 } else { 0 },
-              if self.0.arr[5] >= rhs.0.arr[5] { -1 } else { 0 },
-              if self.0.arr[6] >= rhs.0.arr[6] { -1 } else { 0 },
-              if self.0.arr[7] >= rhs.0.arr[7] { -1 } else { 0 },
-              if self.0.arr[8] >= rhs.0.arr[8] { -1 } else { 0 },
-              if self.0.arr[9] >= rhs.0.arr[9] { -1 } else { 0 },
-              if self.0.arr[10] >= rhs.0.arr[10] { -1 } else { 0 },
-              if self.0.arr[11] >= rhs.0.arr[11] { -1 } else { 0 },
-              if self.0.arr[12] >= rhs.0.arr[12] { -1 } else { 0 },
-              if self.0.arr[13] >= rhs.0.arr[13] { -1 } else { 0 },
-              if self.0.arr[14] >= rhs.0.arr[14] { -1 } else { 0 },
-              if self.0.arr[15] >= rhs.0.arr[15] { -1 } else { 0 },
-            ])
-          }
-        }
+        !self.simd_lt(rhs)
     }
 }
 }

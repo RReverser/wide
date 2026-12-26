@@ -36,28 +36,12 @@ impl u8x32 {
 
     #[inline]
     pub(crate) fn simd_ne_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            !self.simd_eq(rhs)
-          } else {
-            by_halves!(u8x16::simd_ne, self, rhs)
-          }
-        }
+        !self.simd_eq(rhs)
     }
 
     #[inline]
     pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            // Convert from u8 to i8.
-            let offset = Self::splat(0x80);
-            let self_i8 = (self ^ offset).0;
-            let rhs_i8 = (rhs ^ offset).0;
-            Self(_mm256_cmpgt_epi8(rhs_i8, self_i8))
-          } else {
-            by_halves!(u8x16::simd_lt, self, rhs)
-          }
-        }
+        rhs.simd_gt(self)
     }
 
     #[inline]
@@ -77,34 +61,12 @@ impl u8x32 {
 
     #[inline]
     pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            // Convert from u8 to i8.
-            let offset = Self::splat(0x80);
-            let self_i8 = (self ^ offset).0;
-            let rhs_i8 = (rhs ^ offset).0;
-            let gt_mask = Self(_mm256_cmpgt_epi8(self_i8,rhs_i8));
-            gt_mask ^ Self::splat(0xFF)
-          } else {
-            by_halves!(u8x16::simd_le, self, rhs)
-          }
-        }
+        !self.simd_gt(rhs)
     }
 
     #[inline]
     pub(crate) fn simd_ge_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            // Convert from u8 to i8.
-            let offset = Self::splat(0x80);
-            let self_i8 = (self ^ offset).0;
-            let rhs_i8 = (rhs ^ offset).0;
-            let lt_mask = Self(_mm256_cmpgt_epi8(rhs_i8, self_i8));
-            lt_mask ^ Self::splat(0xFF)
-          } else {
-            by_halves!(u8x16::simd_ge, self, rhs)
-          }
-        }
+        !self.simd_lt(rhs)
     }
 
     #[inline]
