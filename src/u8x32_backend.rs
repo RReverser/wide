@@ -678,15 +678,7 @@ impl u8x32 {
         // x86 has no `_mm256_mul_epu8` intrinsic so there is no `avx2`
         // optimization.
 
-        let [self_a, self_b] = cast::<u8x32, [u8x16; 2]>(self);
-        let [rhs_a, rhs_b] = cast::<u8x32, [u8x16; 2]>(rhs);
-
-        let result_a = self_a.mul_keep_low_high(rhs_a);
-        let result_b = self_b.mul_keep_low_high(rhs_b);
-        (
-            cast([result_a.0, result_b.0]),
-            cast([result_a.1, result_b.1]),
-        )
+        by_halves_pair!(u8x16::mul_keep_low_high, self, rhs)
     }
 
     #[inline]

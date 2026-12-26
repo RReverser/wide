@@ -163,6 +163,17 @@ macro_rules! by_halves {
     (@type $Half:ident $T:ident) => { $T };
 }
 
+/// Like `by_halves!`, for a `$method` that returns a pair of vectors.
+macro_rules! by_halves_pair {
+    ($Half:ident :: $method:ident, $lhs:ident, $rhs:ident) => {{
+        let lhs: &[$Half; 2] = cast_ref(&$lhs);
+        let rhs: &[$Half; 2] = cast_ref(&$rhs);
+        let a = $Half::$method(lhs[0], rhs[0]);
+        let b = $Half::$method(lhs[1], rhs[1]);
+        (cast([a.0, b.0]), cast([a.1, b.1]))
+    }};
+}
+
 /// Combines the two halves of `$vector` into one `$Half` vector with
 /// `$Half::$method`.
 macro_rules! combine_halves {

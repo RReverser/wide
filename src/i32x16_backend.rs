@@ -197,15 +197,7 @@ impl i32x16 {
               i32x16(_mm512_unpackhi_epi64(ll_hh_1, ll_hh_2)),
             )
           } else {
-            let [self_a, self_b] = cast::<i32x16, [i32x8; 2]>(self);
-            let [rhs_a, rhs_b] = cast::<i32x16, [i32x8; 2]>(rhs);
-
-            let result_a = self_a.mul_keep_low_high(rhs_a);
-            let result_b = self_b.mul_keep_low_high(rhs_b);
-            (
-              cast([result_a.0, result_b.0]),
-              cast([result_a.1, result_b.1]),
-            )
+            by_halves_pair!(i32x8::mul_keep_low_high, self, rhs)
           }
         }
     }
