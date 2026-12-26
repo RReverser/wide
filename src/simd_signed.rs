@@ -51,7 +51,9 @@ macro_rules! impl_simd_signed {
             #[inline]
             #[must_use]
             pub fn abs(self) -> Self {
-                self.abs_backend()
+                let is_negative = self.is_negative();
+                // This trick efficiently performs `is_negative.select(!self + 1, self)`
+                (self ^ is_negative) - is_negative
             }
 
             /// Returns numbers representing the sign of each element.
@@ -74,7 +76,7 @@ macro_rules! impl_simd_signed {
             #[inline]
             #[must_use]
             pub fn is_positive(self) -> Self {
-                self.is_positive_backend()
+                self.simd_gt(Self::ZERO)
             }
 
             /// Returns a [mask] that is true for each negative element, and false if
@@ -84,7 +86,7 @@ macro_rules! impl_simd_signed {
             #[inline]
             #[must_use]
             pub fn is_negative(self) -> Self {
-                self.is_negative_backend()
+                self.simd_lt(Self::ZERO)
             }
 
             /// Wrapping (modular) addition with an unsigned `rhs`. Computes

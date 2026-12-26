@@ -1514,7 +1514,21 @@ macro_rules! impl_simd_float {
       #[inline]
       #[must_use]
       pub fn ln_1p(self) -> Self {
-        self.ln_1p_backend()
+        // Based on the identity ln(1+x) = x·ln(1+x)/((1+x)-1), i.e. x·ln(u)/(u-1)
+        // where u = 1+x. From MUSL libc (Rich Felker et al., https://musl.libc.org)
+        // src/math/log1pf.c and src/math/log1p.c, and fdlibm (Sun Microsystems,
+        // https://www.netlib.org/fdlibm/) s_log1p.c.
+        // When 1+x rounds to 1 exactly (subnormal x), return x directly.
+        // When 1+x overflows (+inf), return ln(u) without correction.
+        // Mathematically exact: compensates for the rounding loss in 1+x without
+        // needing a series threshold.
+        let u = self + Self::ONE;
+        let eq = u.simd_eq(Self::ONE);
+        let ln_u = Self::ln(u);
+        let correction = self * (ln_u / (u - Self::ONE));
+        let result = eq.select(self, correction);
+        let over = u.is_infinite();
+        over.select(ln_u, result)
       }
 
       /// Returns the hyperbolic sine (`(e^self - e^(-self))/2`) for each input
@@ -1674,6 +1688,11 @@ macro_rules! impl_simd_float {
       #[must_use]
       pub fn powf(self, n: $T) -> Self {
         self.powf_simd(Self::splat(n))
+      }
+
+      #[inline]
+      fn not_backend(self) -> Self {
+        self ^ const { Self::from_bits($UnsignedSimd::MAX) }
       }
     }
   };

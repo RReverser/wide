@@ -1033,6 +1033,16 @@ macro_rules! simd_integer_backend_unsigned_autofill {
         UnsignedSimd = $UnsignedSimd:ident,
     ) => {
         #[inline]
+        fn neg_backend(self) -> Self {
+            Self::ZERO - self
+        }
+
+        #[inline]
+        fn not_backend(self) -> Self {
+            self ^ Self::MAX
+        }
+
+        #[inline]
         fn saturating_mul_backend(self, rhs: Self) -> Self {
             let (low, high) = self.mul_keep_low_high(rhs);
             low | high.simd_ne(Self::ZERO)

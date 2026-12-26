@@ -33,16 +33,6 @@ impl u32x16 {
     }
 
     #[inline]
-    pub(crate) fn simd_ne_backend(self, rhs: Self) -> Self {
-        !self.simd_eq(rhs)
-    }
-
-    #[inline]
-    pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        rhs.simd_gt(self)
-    }
-
-    #[inline]
     pub(crate) fn simd_gt_backend(self, rhs: Self) -> Self {
         pick! {
           if #[cfg(target_feature="avx512f")] {
@@ -54,16 +44,6 @@ impl u32x16 {
             by_halves!(u32x8::simd_gt, self, rhs)
           }
         }
-    }
-
-    #[inline]
-    pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        !self.simd_gt(rhs)
-    }
-
-    #[inline]
-    pub(crate) fn simd_ge_backend(self, rhs: Self) -> Self {
-        !self.simd_lt(rhs)
     }
 
     #[inline]
@@ -368,16 +348,6 @@ safe_target_feature! {
 // result in a compile error. There should be a utilities `impl` block at the
 // bottom of the file.
 impl u32x16 {
-    #[inline]
-    pub(crate) fn neg_backend(self) -> Self {
-        Self::ZERO - self
-    }
-
-    #[inline]
-    pub(crate) fn not_backend(self) -> Self {
-        self ^ Self::MAX
-    }
-
     #[inline]
     pub(crate) fn add_backend(self, rhs: Self) -> Self {
         pick! {

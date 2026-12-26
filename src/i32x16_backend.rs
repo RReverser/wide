@@ -19,11 +19,6 @@ safe_target_feature! {
 // There should be a utilities `impl` block at the bottom of the file.
 impl i32x16 {
     #[inline]
-    pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        rhs.simd_gt(self)
-    }
-
-    #[inline]
     pub(crate) fn simd_gt_backend(self, rhs: Self) -> Self {
         pick! {
           if #[cfg(target_feature="avx512f")] {
@@ -35,16 +30,6 @@ impl i32x16 {
             by_halves!(i32x8::simd_gt, self, rhs)
           }
         }
-    }
-
-    #[inline]
-    pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        !self.simd_gt(rhs)
-    }
-
-    #[inline]
-    pub(crate) fn simd_ge_backend(self, rhs: Self) -> Self {
-        !self.simd_lt(rhs)
     }
 }
 }
@@ -232,23 +217,6 @@ safe_target_feature! {
 // a `SimdSignedBackend` trait, meaning unrelated items result in a compile
 // error. There should be a utilities `impl` block at the bottom of the file.
 impl i32x16 {
-    #[inline]
-    pub(crate) fn abs_backend(self) -> Self {
-        let is_negative = self.is_negative();
-        // This trick efficiently performs `is_negative.select(!self + 1, self)`
-        (self ^ is_negative) - is_negative
-    }
-
-    #[inline]
-    pub(crate) fn is_positive_backend(self) -> Self {
-        self.simd_gt(Self::ZERO)
-    }
-
-    #[inline]
-    pub(crate) fn is_negative_backend(self) -> Self {
-        self.simd_lt(Self::ZERO)
-    }
-
     #[inline]
     pub(crate) fn saturating_neg_backend(self) -> Self {
         pick! {

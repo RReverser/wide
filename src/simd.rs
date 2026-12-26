@@ -686,7 +686,7 @@ macro_rules! define_simd {
 
       #[inline]
       fn simd_lt(self, rhs: Self) -> Self {
-        self.simd_lt_backend(rhs)
+        rhs.simd_gt(self)
       }
     }
 
@@ -726,7 +726,7 @@ macro_rules! define_simd {
 
       #[inline]
       fn simd_le(self, rhs: Self) -> Self {
-        self.simd_le_backend(rhs)
+        rhs.simd_ge(self)
       }
     }
 
@@ -1336,6 +1336,11 @@ macro_rules! simd_backend_signed_autofill {
         }
 
         #[inline]
+        fn simd_ge_backend(self, rhs: Self) -> Self {
+            !self.simd_lt(rhs)
+        }
+
+        #[inline]
         fn replace_const_backend<const INDEX: usize>(self, value: $T) -> Self {
             self.cast_unsigned()
                 .replace_const::<INDEX>(value.cast_unsigned())
@@ -1468,7 +1473,15 @@ macro_rules! simd_backend_unsigned_autofill {
         UnsignedSimd = $UnsignedSimd:ident,
         Bitmask = $Bitmask:ident,
     ) => {
-        // There are currently no such functions.
+        #[inline]
+        fn simd_ne_backend(self, rhs: Self) -> Self {
+            !self.simd_eq(rhs)
+        }
+
+        #[inline]
+        fn simd_ge_backend(self, rhs: Self) -> Self {
+            !self.simd_lt(rhs)
+        }
     };
 }
 

@@ -67,11 +67,6 @@ impl f32x4 {
     }
 
     #[inline]
-    pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        rhs.simd_gt(self)
-    }
-
-    #[inline]
     pub(crate) fn simd_gt_backend(self, rhs: Self) -> Self {
         pick! {
           if #[cfg(target_feature="sse")] {
@@ -89,11 +84,6 @@ impl f32x4 {
             ])
           }
         }
-    }
-
-    #[inline]
-    pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        rhs.simd_ge(self)
     }
 
     #[inline]
@@ -247,11 +237,6 @@ impl f32x4 {
             ])
           }
         }
-    }
-
-    #[inline]
-    pub(crate) fn not_backend(self) -> Self {
-        self ^ const { Self::from_bits(u32x4::MAX) }
     }
 
     #[inline]
@@ -1866,24 +1851,6 @@ impl f32x4 {
         let is_zero = self.simd_eq(Self::ZERO);
         result = is_zero.select(self, result);
         result
-    }
-
-    #[inline]
-    pub(crate) fn ln_1p_backend(self) -> Self {
-        // Based on the identity ln(1+x) = x·ln(1+x)/((1+x)-1), i.e. x·ln(u)/(u-1)
-        // where u = 1+x. From MUSL libc (Rich Felker et al., https://musl.libc.org) src/math/log1pf.c
-        // and fdlibm (Sun Microsystems, https://www.netlib.org/fdlibm/) s_log1p.c.
-        // When 1+x rounds to 1 exactly (subnormal x), return x directly.
-        // When 1+x overflows (+inf), return ln(u) without correction.
-        // Mathematically exact: compensates for the rounding loss in 1+x without
-        // needing a series threshold.
-        let u = self + Self::ONE;
-        let eq = u.simd_eq(Self::ONE);
-        let ln_u = Self::ln(u);
-        let correction = self * (ln_u / (u - Self::ONE));
-        let result = eq.select(self, correction);
-        let over = u.is_infinite();
-        over.select(ln_u, result)
     }
 
     #[inline]
