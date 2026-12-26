@@ -847,6 +847,19 @@ impl u32x8 {
             );
             let even_then_odd = cast::<[__m256i; 2], __m512i>([even_wide_mul, odd_wide_mul]);
             u64x8(_mm512_permutexvar_epi64(SHUFFLE_INDICES, even_then_odd))
+          } else if #[cfg(target_feature="avx2")] {
+            let even_wide_mul = _mm256_mul_epu32(self.0, rhs.0);
+            let odd_wide_mul = _mm256_mul_epu32(
+              _mm256_shuffle_epi32::<0b_00_11_00_01>(self.0),
+              _mm256_shuffle_epi32::<0b_00_11_00_01>(rhs.0),
+            );
+            let m0145 = _mm256_unpacklo_epi64(even_wide_mul, odd_wide_mul);
+            let m2367 = _mm256_unpackhi_epi64(even_wide_mul, odd_wide_mul);
+
+            cast([
+              _mm256_permute2x128_si256::<0b_0010_0000>(m0145, m2367),
+              _mm256_permute2x128_si256::<0b_0011_0001>(m0145, m2367),
+            ])
           } else {
             let [self_a, self_b] = cast::<u32x8, [u32x4; 2]>(self);
             let [rhs_a, rhs_b] = cast::<u32x8, [u32x4; 2]>(rhs);
