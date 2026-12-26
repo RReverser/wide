@@ -100,10 +100,7 @@ impl i32x16 {
             let rhs = _mm512_and_si512(rhs.0, _mm512_set1_epi32(31));
             Self(_mm512_srav_epi32(self.0, rhs))
           } else {
-            Self(Inner {
-              lo: self.0.lo >> rhs.0.lo,
-              hi: self.0.hi >> rhs.0.hi,
-            })
+            by_halves!(i32x8::shr_backend, self, rhs: u32x8)
           }
         }
     }
@@ -116,10 +113,7 @@ impl i32x16 {
             let shift = rhs & 31;
             Self(_mm512_srav_epi32(self.0, _mm512_set1_epi32(shift as i32)))
           } else {
-            Self(Inner {
-              lo: self.0.lo >> rhs,
-              hi: self.0.hi >> rhs,
-            })
+            by_halves!(i32x8::shr_scalar_backend, self; rhs)
           }
         }
     }
@@ -164,10 +158,7 @@ impl i32x16 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_srav_epi32(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.unbounded_shr(rhs.0.lo),
-              hi: self.0.hi.unbounded_shr(rhs.0.hi),
-            })
+            by_halves!(i32x8::unbounded_shr, self, rhs: u32x8)
           }
         }
     }
@@ -178,10 +169,7 @@ impl i32x16 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_srav_epi32(self.0, _mm512_set1_epi32(rhs as i32)))
           } else {
-            Self(Inner {
-              lo: self.0.lo.unbounded_shr_scalar(rhs),
-              hi: self.0.hi.unbounded_shr_scalar(rhs),
-            })
+            by_halves!(i32x8::unbounded_shr_scalar, self; rhs)
           }
         }
     }
@@ -353,10 +341,7 @@ impl i32x16 {
                 let (result, overflow) = self.overflowing_add_unsigned(rhs);
                 overflow.select(Self::MAX, result)
             } else {
-                Self(Inner {
-                    lo: self.0.lo.saturating_add_unsigned(rhs.0.lo),
-                    hi: self.0.hi.saturating_add_unsigned(rhs.0.hi),
-                })
+                by_halves!(i32x8::saturating_add_unsigned, self, rhs: u32x8)
             }
         }
     }
@@ -372,11 +357,7 @@ impl i32x16 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_cvtepi16_epi32(v.0))
           } else {
-            let [a, b]: [i16x8; 2] = cast(v);
-            Self(Inner {
-              lo: i32x8::from_i16x8(a),
-              hi: i32x8::from_i16x8(b),
-            })
+            by_halves!(i32x8::from_i16x8, v: i16x8)
           }
         }
     }

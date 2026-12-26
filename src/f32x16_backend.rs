@@ -706,10 +706,7 @@ impl f32x16 {
           if #[cfg(all(target_feature="avx512f",target_feature="fma"))] {
             Self(_mm512_fmadd_ps(self.0, a.0, b.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_add_precise(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_add_precise(a.0.hi, b.0.hi),
-            })
+            by_halves!(f32x8::mul_add_precise, self, a, b)
           }
         }
     }
@@ -734,10 +731,7 @@ impl f32x16 {
           if #[cfg(all(target_feature="avx512f",target_feature="fma"))] {
             Self(_mm512_fmsub_ps(self.0, a.0, b.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_sub_precise(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_sub_precise(a.0.hi, b.0.hi),
-            })
+            by_halves!(f32x8::mul_sub_precise, self, a, b)
           }
         }
     }
@@ -762,10 +756,7 @@ impl f32x16 {
           if #[cfg(all(target_feature="avx512f",target_feature="fma"))] {
             Self(_mm512_fnmadd_ps(self.0, a.0, b.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_neg_add_precise(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_neg_add_precise(a.0.hi, b.0.hi),
-            })
+            by_halves!(f32x8::mul_neg_add_precise, self, a, b)
           }
         }
     }
@@ -790,10 +781,7 @@ impl f32x16 {
           if #[cfg(all(target_feature="avx512f",target_feature="fma"))] {
             Self(_mm512_fnmsub_ps(self.0, a.0, b.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_neg_sub_precise(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_neg_sub_precise(a.0.hi, b.0.hi),
-            })
+            by_halves!(f32x8::mul_neg_sub_precise, self, a, b)
           }
         }
     }
@@ -1652,10 +1640,7 @@ impl f32x16 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_cvtepi32_ps(v.0))
           } else {
-            Self(Inner {
-              lo: f32x8::from_i32x8(v.0.lo),
-              hi: f32x8::from_i32x8(v.0.hi),
-            })
+            by_halves!(f32x8::from_i32x8, v: i32x8)
           }
         }
     }

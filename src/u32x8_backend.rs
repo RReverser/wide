@@ -577,10 +577,7 @@ impl u32x8 {
             let shift_by = _mm256_and_si256(rhs.0, _mm256_set1_epi32(31));
             Self(_mm256_sllv_epi32(self.0, shift_by))
           } else {
-            Self(Inner {
-              lo: self.0.lo << rhs.0.lo,
-              hi: self.0.hi << rhs.0.hi,
-            })
+            by_halves!(u32x4::shl_backend, self, rhs)
           }
         }
     }
@@ -593,10 +590,7 @@ impl u32x8 {
             let shift = cast([rhs as u64 & 31, 0]);
             Self(_mm256_sll_epi32(self.0, shift))
           } else {
-            Self(Inner {
-              lo: self.0.lo << rhs,
-              hi: self.0.hi << rhs,
-            })
+            by_halves!(u32x4::shl_scalar_backend, self; rhs)
           }
         }
     }
@@ -609,10 +603,7 @@ impl u32x8 {
             let shift_by = _mm256_and_si256(rhs.0, _mm256_set1_epi32(31));
             Self(_mm256_srlv_epi32(self.0, shift_by ))
           } else {
-            Self(Inner {
-              lo: self.0.lo >> rhs.0.lo,
-              hi: self.0.hi >> rhs.0.hi,
-            })
+            by_halves!(u32x4::shr_backend, self, rhs)
           }
         }
     }
@@ -625,10 +616,7 @@ impl u32x8 {
             let shift = cast([rhs as u64 & 31, 0]);
             Self(_mm256_srl_epi32(self.0, shift))
           } else {
-            Self(Inner {
-              lo: self.0.lo >> rhs,
-              hi: self.0.hi >> rhs,
-            })
+            by_halves!(u32x4::shr_scalar_backend, self; rhs)
           }
         }
     }
@@ -673,10 +661,7 @@ impl u32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_sllv_epi32(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.unbounded_shl(rhs.0.lo),
-              hi: self.0.hi.unbounded_shl(rhs.0.hi),
-            })
+            by_halves!(u32x4::unbounded_shl, self, rhs)
           }
         }
     }
@@ -687,10 +672,7 @@ impl u32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_sll_epi32(self.0, cast([rhs as u64, 0])))
           } else {
-            Self(Inner {
-              lo: self.0.lo.unbounded_shl_scalar(rhs),
-              hi: self.0.hi.unbounded_shl_scalar(rhs),
-            })
+            by_halves!(u32x4::unbounded_shl_scalar, self; rhs)
           }
         }
     }
@@ -701,10 +683,7 @@ impl u32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_srlv_epi32(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.unbounded_shr(rhs.0.lo),
-              hi: self.0.hi.unbounded_shr(rhs.0.hi),
-            })
+            by_halves!(u32x4::unbounded_shr, self, rhs)
           }
         }
     }
@@ -715,10 +694,7 @@ impl u32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_srl_epi32(self.0, cast([rhs as u64, 0])))
           } else {
-            Self(Inner {
-              lo: self.0.lo.unbounded_shr_scalar(rhs),
-              hi: self.0.hi.unbounded_shr_scalar(rhs),
-            })
+            by_halves!(u32x4::unbounded_shr_scalar, self; rhs)
           }
         }
     }
@@ -772,10 +748,7 @@ impl u32x8 {
             let even_then_odd = cast::<[__m256i; 2], __m512i>([even_wide_mul, odd_wide_mul]);
             u64x8(_mm512_permutexvar_epi64(SHUFFLE_INDICES, even_then_odd))
           } else {
-            let [self_a, self_b] = cast::<u32x8, [u32x4; 2]>(self);
-            let [rhs_a, rhs_b] = cast::<u32x8, [u32x4; 2]>(rhs);
-
-            cast([self_a.widening_mul(rhs_a), self_b.widening_mul(rhs_b)])
+            by_halves!(u32x4::widening_mul, self, rhs)
           }
         }
     }
@@ -847,10 +820,7 @@ impl u32x8 {
                 let (result, overflow) = self.overflowing_add_signed(rhs);
                 overflow.select(rhs.is_positive().cast_unsigned(), result)
             } else {
-                Self(Inner {
-                    lo: self.0.lo.saturating_add_signed(rhs.0.lo),
-                    hi: self.0.hi.saturating_add_signed(rhs.0.hi),
-                })
+                by_halves!(u32x4::saturating_add_signed, self, rhs: i32x4)
             }
         }
     }

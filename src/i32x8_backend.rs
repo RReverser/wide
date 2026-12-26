@@ -88,10 +88,7 @@ impl i32x8 {
             let shift_by = _mm256_and_si256(rhs.0, _mm256_set1_epi32(31));
             Self(_mm256_srav_epi32(self.0, shift_by ))
           } else {
-            Self(Inner {
-              lo: self.0.lo >> rhs.0.lo,
-              hi: self.0.hi >> rhs.0.hi,
-            })
+            by_halves!(i32x4::shr_backend, self, rhs: u32x4)
           }
         }
     }
@@ -104,10 +101,7 @@ impl i32x8 {
             let shift = cast([rhs as u64 & 31, 0]);
             Self(_mm256_sra_epi32(self.0, shift))
           } else {
-            Self(Inner {
-              lo: self.0.lo >> rhs,
-              hi: self.0.hi >> rhs,
-            })
+            by_halves!(i32x4::shr_scalar_backend, self; rhs)
           }
         }
     }
@@ -152,10 +146,7 @@ impl i32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_srav_epi32(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.unbounded_shr(rhs.0.lo),
-              hi: self.0.hi.unbounded_shr(rhs.0.hi),
-            })
+            by_halves!(i32x4::unbounded_shr, self, rhs: u32x4)
           }
         }
     }
@@ -166,10 +157,7 @@ impl i32x8 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_sra_epi32(self.0, cast([rhs as u64, 0])))
           } else {
-            Self(Inner {
-              lo: self.0.lo.unbounded_shr_scalar(rhs),
-              hi: self.0.hi.unbounded_shr_scalar(rhs),
-            })
+            by_halves!(i32x4::unbounded_shr_scalar, self; rhs)
           }
         }
     }
@@ -242,10 +230,7 @@ impl i32x8 {
               _mm256_permute2x128_si256::<0b_0011_0001>(m0145, m2367),
             ])
           } else {
-            let [self_a, self_b] = cast::<i32x8, [i32x4; 2]>(self);
-            let [rhs_a, rhs_b] = cast::<i32x8, [i32x4; 2]>(rhs);
-
-            cast([self_a.widening_mul(rhs_a), self_b.widening_mul(rhs_b)])
+            by_halves!(i32x4::widening_mul, self, rhs)
           }
         }
     }
@@ -378,10 +363,7 @@ impl i32x8 {
                 let (result, overflow) = self.overflowing_add_unsigned(rhs);
                 overflow.select(Self::MAX, result)
             } else {
-                Self(Inner {
-                    lo: self.0.lo.saturating_add_unsigned(rhs.0.lo),
-                    hi: self.0.hi.saturating_add_unsigned(rhs.0.hi),
-                })
+                by_halves!(i32x4::saturating_add_unsigned, self, rhs: u32x4)
             }
         }
     }
@@ -403,10 +385,7 @@ impl i32x8 {
               hi: i64x4(_mm256_cvtepi32_epi64(cast(_mm256_extractf128_ps::<1>(cast(self.0))))),
             })
           } else {
-            i64x8(crate::i64x8_backend::Inner {
-              lo: self.0.lo.to_i64(),
-              hi: self.0.hi.to_i64(),
-            })
+            by_halves!(i32x4::to_i64, self)
           }
         }
     }

@@ -87,15 +87,12 @@ impl i8x64 {
     pub(crate) fn shr_backend(self, rhs: u8x64) -> Self {
         // There's no dedicated `i8` shift instruction, so we split into halves
         // and let `i8x32` handle it.
-        let [self_a, self_b]: [i8x32; 2] = cast(self);
-        let [rhs_a, rhs_b]: [u8x32; 2] = cast(rhs);
-        cast([self_a >> rhs_a, self_b >> rhs_b])
+        by_halves!(i8x32::shr_backend, self, rhs: u8x32)
     }
 
     #[inline]
     pub(crate) fn shr_scalar_backend(self, rhs: u32) -> Self {
-        let [self_a, self_b]: [i8x32; 2] = cast(self);
-        cast([self_a >> rhs, self_b >> rhs])
+        by_halves!(i8x32::shr_scalar_backend, self; rhs)
     }
 
     #[inline]
@@ -134,18 +131,12 @@ impl i8x64 {
 
     #[inline]
     pub(crate) fn unbounded_shr_backend(self, rhs: u8x64) -> Self {
-        let [self_a, self_b] = cast::<i8x64, [i8x32; 2]>(self);
-        let [rhs_a, rhs_b] = cast::<u8x64, [u8x32; 2]>(rhs);
-        cast([self_a.unbounded_shr(rhs_a), self_b.unbounded_shr(rhs_b)])
+        by_halves!(i8x32::unbounded_shr, self, rhs: u8x32)
     }
 
     #[inline]
     pub(crate) fn unbounded_shr_scalar_backend(self, rhs: u32) -> Self {
-        let [self_a, self_b] = cast::<i8x64, [i8x32; 2]>(self);
-        cast([
-            self_a.unbounded_shr_scalar(rhs),
-            self_b.unbounded_shr_scalar(rhs),
-        ])
+        by_halves!(i8x32::unbounded_shr_scalar, self; rhs)
     }
 
     #[inline]
@@ -279,10 +270,7 @@ impl i8x64 {
                 let (result, overflow) = self.overflowing_add_unsigned(rhs);
                 overflow.select(Self::MAX, result)
             } else {
-                Self(Inner {
-                    lo: self.0.lo.saturating_add_unsigned(rhs.0.lo),
-                    hi: self.0.hi.saturating_add_unsigned(rhs.0.hi),
-                })
+                by_halves!(i8x32::saturating_add_unsigned, self, rhs: u8x32)
             }
         }
     }

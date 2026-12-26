@@ -88,10 +88,7 @@ impl i16x16 {
             let rhs = _mm256_and_si256(rhs.0, _mm256_set1_epi16(15));
             cast(_mm256_srav_epi16(self.0, rhs))
           } else {
-            let [self_a, self_b]: [i16x8; 2] = cast(self);
-            let [rhs_a, rhs_b]: [u16x8; 2] = cast(rhs);
-
-            cast([self_a >> rhs_a, self_b >> rhs_b])
+            by_halves!(i16x8::shr_backend, self, rhs: u16x8)
           }
         }
     }
@@ -104,10 +101,7 @@ impl i16x16 {
             let shift = cast([rhs as u64 & 15, 0]);
             Self(_mm256_sra_epi16(self.0, shift))
           } else {
-            Self(Inner {
-              lo: self.0.lo >> rhs,
-              hi: self.0.hi >> rhs,
-            })
+            by_halves!(i16x8::shr_scalar_backend, self; rhs)
           }
         }
     }
@@ -154,10 +148,7 @@ impl i16x16 {
           if #[cfg(all(target_feature="avx512bw", target_feature="avx512vl"))] {
             cast(_mm256_srav_epi16(self.0, rhs.0))
           } else {
-            let [self_a, self_b] = cast::<i16x16, [i16x8; 2]>(self);
-            let [rhs_a, rhs_b] = cast::<u16x16, [u16x8; 2]>(rhs);
-
-            cast([self_a.unbounded_shr(rhs_a), self_b.unbounded_shr(rhs_b)])
+            by_halves!(i16x8::unbounded_shr, self, rhs: u16x8)
           }
         }
     }
@@ -168,10 +159,7 @@ impl i16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_sra_epi16(self.0, cast([rhs as u64, 0])))
           } else {
-            Self(Inner {
-              lo: self.0.lo.unbounded_shr_scalar(rhs),
-              hi: self.0.hi.unbounded_shr_scalar(rhs),
-            })
+            by_halves!(i16x8::unbounded_shr_scalar, self; rhs)
           }
         }
     }
@@ -212,10 +200,7 @@ impl i16x16 {
         // x86 has no `_mm256_mul_epi16` intrinsic so there is no `avx2`
         // optimization.
 
-        let [self_a, self_b] = cast::<i16x16, [i16x8; 2]>(self);
-        let [rhs_a, rhs_b] = cast::<i16x16, [i16x8; 2]>(rhs);
-
-        cast([self_a.widening_mul(rhs_a), self_b.widening_mul(rhs_b)])
+        by_halves!(i16x8::widening_mul, self, rhs)
     }
 
     #[inline]
@@ -319,10 +304,7 @@ impl i16x16 {
                 let (result, overflow) = self.overflowing_add_unsigned(rhs);
                 overflow.select(Self::MAX, result)
             } else {
-                Self(Inner {
-                    lo: self.0.lo.saturating_add_unsigned(rhs.0.lo),
-                    hi: self.0.hi.saturating_add_unsigned(rhs.0.hi),
-                })
+                by_halves!(i16x8::saturating_add_unsigned, self, rhs: u16x8)
             }
         }
     }
@@ -377,10 +359,7 @@ impl i16x16 {
           if #[cfg(target_feature="avx2")] {
             i32x8( _mm256_madd_epi16(self.0, rhs.0))
           } else {
-            i32x8(crate::i32x8_backend::Inner {
-              lo: self.0.lo.dot(rhs.0.lo),
-              hi: self.0.hi.dot(rhs.0.hi),
-            })
+            by_halves!(i16x8::dot, self, rhs)
           }
         }
     }
@@ -402,10 +381,7 @@ impl i16x16 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_mulhrs_epi16(self.0, _mm256_set1_epi16(rhs)))
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_scale_round_n(rhs),
-              hi: self.0.hi.mul_scale_round_n(rhs),
-            })
+            by_halves!(i16x8::mul_scale_round_n, self; rhs)
           }
         }
     }

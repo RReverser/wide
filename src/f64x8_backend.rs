@@ -702,10 +702,7 @@ impl f64x8 {
           } else if #[cfg(target_feature = "avx512f")] {
             Self::software_mul_add(self, a, b)
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_add_precise(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_add_precise(a.0.hi, b.0.hi),
-            })
+            by_halves!(f64x4::mul_add_precise, self, a, b)
           }
         }
     }
@@ -732,10 +729,7 @@ impl f64x8 {
           } else if #[cfg(target_feature = "avx512f")] {
             Self::software_mul_add(self, a, -b)
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_sub_precise(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_sub_precise(a.0.hi, b.0.hi),
-            })
+            by_halves!(f64x4::mul_sub_precise, self, a, b)
           }
         }
     }
@@ -762,10 +756,7 @@ impl f64x8 {
           } else if #[cfg(target_feature = "avx512f")] {
             Self::software_mul_add(self, -a, b)
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_neg_add_precise(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_neg_add_precise(a.0.hi, b.0.hi),
-            })
+            by_halves!(f64x4::mul_neg_add_precise, self, a, b)
           }
         }
     }
@@ -792,10 +783,7 @@ impl f64x8 {
           } else if #[cfg(target_feature = "avx512f")] {
             Self::software_mul_add(self, -a, -b)
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_neg_sub_precise(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_neg_sub_precise(a.0.hi, b.0.hi),
-            })
+            by_halves!(f64x4::mul_neg_sub_precise, self, a, b)
           }
         }
     }
@@ -1916,10 +1904,7 @@ impl f64x8 {
               _mm256_cvtpd_ps(self.0.hi.0),
             ))
           } else {
-            f32x8(crate::f32x8_backend::Inner {
-              lo: self.0.lo.to_f32(),
-              hi: self.0.hi.to_f32(),
-            })
+            by_halves!(f64x4::to_f32, self)
           }
         }
     }

@@ -140,13 +140,27 @@ macro_rules! pick {
 }
 
 /// Applies `$Half::$method` to the halves of the vectors `$lhs` and `$rhs` (any
-/// number of them) and joins the results back into a vector.
+/// number of them) and joins the results back into a vector. Both calls get the
+/// same `$scalar`.
+///
+/// The halves are `$Half` vectors, or `$T` for an operand written as
+/// `operand: $T`.
 macro_rules! by_halves {
-    ($Half:ident :: $method:ident, $lhs:ident $(, $rhs:ident)*) => {{
-        let lhs: [$Half; 2] = ::bytemuck::cast($lhs);
-        $(let $rhs: [$Half; 2] = ::bytemuck::cast($rhs);)*
-        ::bytemuck::cast([lhs[0].$method($($rhs[0]),*), lhs[1].$method($($rhs[1]),*)])
+    (
+        $Half:ident :: $method:ident,
+        $lhs:ident $(: $L:ident)?
+        $(, $rhs:ident $(: $R:ident)?)*
+        $(; $scalar:ident)?
+    ) => {{
+        let lhs: &[by_halves!(@type $Half $($L)?); 2] = cast_ref(&$lhs);
+        $(let $rhs: &[by_halves!(@type $Half $($R)?); 2] = cast_ref(&$rhs);)*
+        cast([
+            $Half::$method(lhs[0] $(, $rhs[0])* $(, $scalar)?),
+            $Half::$method(lhs[1] $(, $rhs[1])* $(, $scalar)?),
+        ])
     }};
+    (@type $Half:ident) => { $Half };
+    (@type $Half:ident $T:ident) => { $T };
 }
 
 /// Combines all lanes of the 128-bit vector `$vector` with `$method`, by

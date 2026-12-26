@@ -572,9 +572,7 @@ impl u8x32 {
           if #[cfg(all(target_feature="avx512bw", target_feature="avx512vl"))] {
             self.shift_each_u16(rhs.0, false, false)
           } else {
-            let [self_a, self_b]: [u8x16; 2] = cast(self);
-            let [rhs_a, rhs_b]: [u8x16; 2] = cast(rhs);
-            cast([self_a << rhs_a, self_b << rhs_b])
+            by_halves!(u8x16::shl_backend, self, rhs)
           }
         }
     }
@@ -589,8 +587,7 @@ impl u8x32 {
             let crossed = u16x16::splat(!((0x00FFu16 << shift) & 0xFF00));
             cast(shifted & crossed)
           } else {
-            let [self_a, self_b]: [u8x16; 2] = cast(self);
-            cast([self_a << rhs, self_b << rhs])
+            by_halves!(u8x16::shl_scalar_backend, self; rhs)
           }
         }
     }
@@ -601,9 +598,7 @@ impl u8x32 {
           if #[cfg(all(target_feature="avx512bw", target_feature="avx512vl"))] {
             self.shift_each_u16(rhs.0, true, false)
           } else {
-            let [self_a, self_b]: [u8x16; 2] = cast(self);
-            let [rhs_a, rhs_b]: [u8x16; 2] = cast(rhs);
-            cast([self_a >> rhs_a, self_b >> rhs_b])
+            by_halves!(u8x16::shr_backend, self, rhs)
           }
         }
     }
@@ -618,8 +613,7 @@ impl u8x32 {
             let crossed = u16x16::splat(!((0xFF00u16 >> shift) & 0x00FF));
             cast(shifted & crossed)
           } else {
-            let [self_a, self_b]: [u8x16; 2] = cast(self);
-            cast([self_a >> rhs, self_b >> rhs])
+            by_halves!(u8x16::shr_scalar_backend, self; rhs)
           }
         }
     }
@@ -664,8 +658,10 @@ impl u8x32 {
           if #[cfg(all(target_feature="avx512bw", target_feature="avx512vl"))] {
             self.shift_each_u16(rhs.0, false, true)
           } else {
-            let [self_a, self_b] = cast::<u8x32, [u8x16; 2]>(self);
-            let [rhs_a, rhs_b] = cast::<u8x32, [u8x16; 2]>(rhs);
+            // Unlike `by_halves!`, this copies the halves, which lets LLVM join
+            // them into one 256-bit shift on AVX2.
+            let [self_a, self_b]: [u8x16; 2] = cast(self);
+            let [rhs_a, rhs_b]: [u8x16; 2] = cast(rhs);
             cast([self_a.unbounded_shl(rhs_a), self_b.unbounded_shl(rhs_b)])
           }
         }
@@ -680,8 +676,7 @@ impl u8x32 {
             let crossed = u16x16::splat(!(0x00FFu16.wrapping_shl(rhs) & 0xFF00));
             cast(shifted & crossed)
           } else {
-            let [self_a, self_b] = cast::<u8x32, [u8x16; 2]>(self);
-            cast([self_a.unbounded_shl_scalar(rhs), self_b.unbounded_shl_scalar(rhs)])
+            by_halves!(u8x16::unbounded_shl_scalar, self; rhs)
           }
         }
     }
@@ -692,8 +687,10 @@ impl u8x32 {
           if #[cfg(all(target_feature="avx512bw", target_feature="avx512vl"))] {
             self.shift_each_u16(rhs.0, true, true)
           } else {
-            let [self_a, self_b] = cast::<u8x32, [u8x16; 2]>(self);
-            let [rhs_a, rhs_b] = cast::<u8x32, [u8x16; 2]>(rhs);
+            // Unlike `by_halves!`, this copies the halves, which lets LLVM join
+            // them into one 256-bit shift on AVX2.
+            let [self_a, self_b]: [u8x16; 2] = cast(self);
+            let [rhs_a, rhs_b]: [u8x16; 2] = cast(rhs);
             cast([self_a.unbounded_shr(rhs_a), self_b.unbounded_shr(rhs_b)])
           }
         }
@@ -708,8 +705,7 @@ impl u8x32 {
             let crossed = u16x16::splat(!(0xFF00u16.wrapping_shr(rhs) & 0x00FF));
             cast(shifted & crossed)
           } else {
-            let [self_a, self_b] = cast::<u8x32, [u8x16; 2]>(self);
-            cast([self_a.unbounded_shr_scalar(rhs), self_b.unbounded_shr_scalar(rhs)])
+            by_halves!(u8x16::unbounded_shr_scalar, self; rhs)
           }
         }
     }
@@ -748,10 +744,7 @@ impl u8x32 {
         // x86 has no `_mm256_mul_epu8` intrinsic so there is no `avx2`
         // optimization.
 
-        let [self_a, self_b] = cast::<u8x32, [u8x16; 2]>(self);
-        let [rhs_a, rhs_b] = cast::<u8x32, [u8x16; 2]>(rhs);
-
-        cast([self_a.widening_mul(rhs_a), self_b.widening_mul(rhs_b)])
+        by_halves!(u8x16::widening_mul, self, rhs)
     }
 
     #[inline]
@@ -798,10 +791,7 @@ impl u8x32 {
                 let (result, overflow) = self.overflowing_add_signed(rhs);
                 overflow.select(rhs.is_positive().cast_unsigned(), result)
             } else {
-                Self(Inner {
-                    lo: self.0.lo.saturating_add_signed(rhs.0.lo),
-                    hi: self.0.hi.saturating_add_signed(rhs.0.hi),
-                })
+                by_halves!(u8x16::saturating_add_signed, self, rhs: i8x16)
             }
         }
     }

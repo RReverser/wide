@@ -113,10 +113,7 @@ impl i64x8 {
             ])
           } else {
             // widen via two halves
-            Self(Inner {
-              lo: self.0.lo >> rhs.0.lo,
-              hi: self.0.hi >> rhs.0.hi,
-            })
+            by_halves!(i64x4::shr_backend, self, rhs: u64x4)
           }
         }
     }
@@ -129,10 +126,7 @@ impl i64x8 {
             let shift = rhs as u64 & 63;
             Self(_mm512_srav_epi64(self.0, _mm512_set1_epi64(shift as i64)))
           } else {
-            Self(Inner {
-              lo: self.0.lo >> rhs,
-              hi: self.0.hi >> rhs,
-            })
+            by_halves!(i64x4::shr_scalar_backend, self; rhs)
           }
         }
     }
@@ -177,10 +171,7 @@ impl i64x8 {
         // Self(_mm512_srav_epi64(self.0, rhs.0) }
         // Fallback for now:
 
-        let [self_a, self_b] = cast::<i64x8, [i64x4; 2]>(self);
-        let [rhs_a, rhs_b] = cast::<u64x8, [u64x4; 2]>(rhs);
-
-        cast([self_a.unbounded_shr(rhs_a), self_b.unbounded_shr(rhs_b)])
+        by_halves!(i64x4::unbounded_shr, self, rhs: u64x4)
     }
 
     #[inline]
@@ -189,10 +180,7 @@ impl i64x8 {
           if #[cfg(target_feature="avx512f")] {
             Self(_mm512_srav_epi64(self.0, _mm512_set1_epi64(rhs as i64)))
           } else {
-            Self(Inner {
-              lo: self.0.lo.unbounded_shr_scalar(rhs),
-              hi: self.0.hi.unbounded_shr_scalar(rhs),
-            })
+            by_halves!(i64x4::unbounded_shr_scalar, self; rhs)
           }
         }
     }
@@ -423,10 +411,7 @@ impl i64x8 {
                 let (result, overflow) = self.overflowing_add_unsigned(rhs);
                 overflow.select(Self::MAX, result)
             } else {
-                Self(Inner {
-                    lo: self.0.lo.saturating_add_unsigned(rhs.0.lo),
-                    hi: self.0.hi.saturating_add_unsigned(rhs.0.hi),
-                })
+                by_halves!(i64x4::saturating_add_unsigned, self, rhs: u64x4)
             }
         }
     }
@@ -443,7 +428,7 @@ impl i64x8 {
           if #[cfg(target_feature = "avx512f")] {
             i32x8(_mm512_cvtepi64_epi32(self.0))
           } else {
-            cast([self.0.lo.to_i32(), self.0.hi.to_i32()])
+            by_halves!(i64x4::to_i32, self)
           }
         }
     }

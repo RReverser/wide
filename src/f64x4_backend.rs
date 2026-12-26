@@ -692,10 +692,7 @@ impl f64x4 {
           } else if #[cfg(target_feature="avx")] {
             Self::software_mul_add(self, a, b)
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_add_precise(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_add_precise(a.0.hi, b.0.hi),
-            })
+            by_halves!(f64x2::mul_add_precise, self, a, b)
           }
         }
     }
@@ -722,10 +719,7 @@ impl f64x4 {
           } else if #[cfg(target_feature="avx")] {
             Self::software_mul_add(self, a, -b)
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_sub_precise(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_sub_precise(a.0.hi, b.0.hi),
-            })
+            by_halves!(f64x2::mul_sub_precise, self, a, b)
           }
         }
     }
@@ -752,10 +746,7 @@ impl f64x4 {
           } else if #[cfg(target_feature="avx")] {
             Self::software_mul_add(self, -a, b)
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_neg_add_precise(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_neg_add_precise(a.0.hi, b.0.hi),
-            })
+            by_halves!(f64x2::mul_neg_add_precise, self, a, b)
           }
         }
     }
@@ -782,10 +773,7 @@ impl f64x4 {
           } else if #[cfg(target_feature="avx")] {
             Self::software_mul_add(self, -a, -b)
           } else {
-            Self(Inner {
-              lo: self.0.lo.mul_neg_sub_precise(a.0.lo, b.0.lo),
-              hi: self.0.hi.mul_neg_sub_precise(a.0.hi, b.0.hi),
-            })
+            by_halves!(f64x2::mul_neg_sub_precise, self, a, b)
           }
         }
     }

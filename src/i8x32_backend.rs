@@ -79,9 +79,7 @@ impl i8x32 {
         // For x86, this technically can be done explicitly by converting to `i16`
         // or `i32` then converting back after multiplication, but that may not
         // actually be faster than auto-vectorization.
-        let [self_a, self_b]: [i8x16; 2] = cast(self);
-        let [rhs_a, rhs_b]: [u8x16; 2] = cast(rhs);
-        cast([self_a >> rhs_a, self_b >> rhs_b])
+        by_halves!(i8x16::shr_backend, self, rhs: u8x16)
     }
 
     #[inline]
@@ -89,8 +87,7 @@ impl i8x32 {
         // For x86, this technically can be done explicitly by converting
         // to `i16` or `i32` then converting back after multiplication, but that
         // may not actually be faster than auto-vectorization.
-        let [self_a, self_b]: [i8x16; 2] = cast(self);
-        cast([self_a >> rhs, self_b >> rhs])
+        by_halves!(i8x16::shr_scalar_backend, self; rhs)
     }
 
     #[inline]
@@ -132,9 +129,7 @@ impl i8x32 {
         // For x86, this technically can be done explicitly by converting to `i16`
         // or `i32` then converting back after multiplication, but that may not
         // actually be faster than auto-vectorization.
-        let [self_a, self_b] = cast::<i8x32, [i8x16; 2]>(self);
-        let [rhs_a, rhs_b] = cast::<u8x32, [u8x16; 2]>(rhs);
-        cast([self_a.unbounded_shr(rhs_a), self_b.unbounded_shr(rhs_b)])
+        by_halves!(i8x16::unbounded_shr, self, rhs: u8x16)
     }
 
     #[inline]
@@ -142,11 +137,7 @@ impl i8x32 {
         // For x86, this technically can be done explicitly by converting
         // to `i16` or `i32` then converting back after multiplication, but that
         // may not actually be faster than auto-vectorization.
-        let [self_a, self_b] = cast::<i8x32, [i8x16; 2]>(self);
-        cast([
-            self_a.unbounded_shr_scalar(rhs),
-            self_b.unbounded_shr_scalar(rhs),
-        ])
+        by_halves!(i8x16::unbounded_shr_scalar, self; rhs)
     }
 
     #[inline]
@@ -185,10 +176,7 @@ impl i8x32 {
         // x86 has no `_mm256_mul_epi8` intrinsic so there is no `avx2`
         // optimization.
 
-        let [self_a, self_b] = cast::<i8x32, [i8x16; 2]>(self);
-        let [rhs_a, rhs_b] = cast::<i8x32, [i8x16; 2]>(rhs);
-
-        cast([self_a.widening_mul(rhs_a), self_b.widening_mul(rhs_b)])
+        by_halves!(i8x16::widening_mul, self, rhs)
     }
 
     #[inline]
@@ -293,10 +281,7 @@ impl i8x32 {
                 let (result, overflow) = self.overflowing_add_unsigned(rhs);
                 overflow.select(Self::MAX, result)
             } else {
-                Self(Inner {
-                    lo: self.0.lo.saturating_add_unsigned(rhs.0.lo),
-                    hi: self.0.hi.saturating_add_unsigned(rhs.0.hi),
-                })
+                by_halves!(i8x16::saturating_add_unsigned, self, rhs: u8x16)
             }
         }
     }

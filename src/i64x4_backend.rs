@@ -93,10 +93,7 @@ impl i64x4 {
               arr[3].wrapping_shr(rhs[3] as u32),
             ])
           } else {
-            Self(Inner {
-              lo: self.0.lo >> rhs.0.lo,
-              hi: self.0.hi >> rhs.0.hi,
-            })
+            by_halves!(i64x2::shr_backend, self, rhs: u64x2)
           }
         }
     }
@@ -104,8 +101,7 @@ impl i64x4 {
     #[inline]
     pub(crate) fn shr_scalar_backend(self, rhs: u32) -> Self {
         // there is no signed right shift in AVX2
-        let [a, b]: [i64x2; 2] = cast(self);
-        cast([a >> rhs, b >> rhs])
+        by_halves!(i64x2::shr_scalar_backend, self; rhs)
     }
 
     #[inline]
@@ -132,20 +128,13 @@ impl i64x4 {
 
     #[inline]
     pub(crate) fn unbounded_shr_backend(self, rhs: u64x4) -> Self {
-        let [self_a, self_b] = cast::<i64x4, [i64x2; 2]>(self);
-        let [rhs_a, rhs_b] = cast::<u64x4, [u64x2; 2]>(rhs);
-
-        cast([self_a.unbounded_shr(rhs_a), self_b.unbounded_shr(rhs_b)])
+        by_halves!(i64x2::unbounded_shr, self, rhs: u64x2)
     }
 
     #[inline]
     pub(crate) fn unbounded_shr_scalar_backend(self, rhs: u32) -> Self {
         // there is no signed right shift in AVX2
-        let [self_a, self_b] = cast::<i64x4, [i64x2; 2]>(self);
-        cast([
-            self_a.unbounded_shr_scalar(rhs),
-            self_b.unbounded_shr_scalar(rhs),
-        ])
+        by_halves!(i64x2::unbounded_shr_scalar, self; rhs)
     }
 
     #[inline]
@@ -339,10 +328,7 @@ impl i64x4 {
                 let (result, overflow) = self.overflowing_add_unsigned(rhs);
                 overflow.select(Self::MAX, result)
             } else {
-                Self(Inner {
-                    lo: self.0.lo.saturating_add_unsigned(rhs.0.lo),
-                    hi: self.0.hi.saturating_add_unsigned(rhs.0.hi),
-                })
+                by_halves!(i64x2::saturating_add_unsigned, self, rhs: u64x2)
             }
         }
     }

@@ -556,9 +556,7 @@ impl u8x64 {
         // There's no dedicated `u8` shift instruction, so we split into halves
         // and let `u8x32` handle it (it widens to `u16` internally where
         // supported).
-        let [self_a, self_b]: [u8x32; 2] = cast(self);
-        let [rhs_a, rhs_b]: [u8x32; 2] = cast(rhs);
-        cast([self_a << rhs_a, self_b << rhs_b])
+        by_halves!(u8x32::shl_backend, self, rhs)
     }
 
     #[inline]
@@ -571,17 +569,14 @@ impl u8x64 {
             let crossed = u16x32::splat(!((0x00FFu16 << shift) & 0xFF00));
             cast(shifted & crossed)
           } else {
-            let [self_a, self_b]: [u8x32; 2] = cast(self);
-            cast([self_a << rhs, self_b << rhs])
+            by_halves!(u8x32::shl_scalar_backend, self; rhs)
           }
         }
     }
 
     #[inline]
     pub(crate) fn shr_backend(self, rhs: Self) -> Self {
-        let [self_a, self_b]: [u8x32; 2] = cast(self);
-        let [rhs_a, rhs_b]: [u8x32; 2] = cast(rhs);
-        cast([self_a >> rhs_a, self_b >> rhs_b])
+        by_halves!(u8x32::shr_backend, self, rhs)
     }
 
     #[inline]
@@ -594,8 +589,7 @@ impl u8x64 {
             let crossed = u16x32::splat(!((0xFF00u16 >> shift) & 0x00FF));
             cast(shifted & crossed)
           } else {
-            let [self_a, self_b]: [u8x32; 2] = cast(self);
-            cast([self_a >> rhs, self_b >> rhs])
+            by_halves!(u8x32::shr_scalar_backend, self; rhs)
           }
         }
     }
@@ -636,9 +630,7 @@ impl u8x64 {
 
     #[inline]
     pub(crate) fn unbounded_shl_backend(self, rhs: Self) -> Self {
-        let [self_a, self_b] = cast::<u8x64, [u8x32; 2]>(self);
-        let [rhs_a, rhs_b] = cast::<u8x64, [u8x32; 2]>(rhs);
-        cast([self_a.unbounded_shl(rhs_a), self_b.unbounded_shl(rhs_b)])
+        by_halves!(u8x32::unbounded_shl, self, rhs)
     }
 
     #[inline]
@@ -650,17 +642,14 @@ impl u8x64 {
             let crossed = u16x32::splat(!(0x00FFu16.wrapping_shl(rhs) & 0xFF00));
             cast(shifted & crossed)
           } else {
-            let [self_a, self_b] = cast::<u8x64, [u8x32; 2]>(self);
-            cast([self_a.unbounded_shl_scalar(rhs), self_b.unbounded_shl_scalar(rhs)])
+            by_halves!(u8x32::unbounded_shl_scalar, self; rhs)
           }
         }
     }
 
     #[inline]
     pub(crate) fn unbounded_shr_backend(self, rhs: Self) -> Self {
-        let [self_a, self_b] = cast::<u8x64, [u8x32; 2]>(self);
-        let [rhs_a, rhs_b] = cast::<u8x64, [u8x32; 2]>(rhs);
-        cast([self_a.unbounded_shr(rhs_a), self_b.unbounded_shr(rhs_b)])
+        by_halves!(u8x32::unbounded_shr, self, rhs)
     }
 
     #[inline]
@@ -672,8 +661,7 @@ impl u8x64 {
             let crossed = u16x32::splat(!(0xFF00u16.wrapping_shr(rhs) & 0x00FF));
             cast(shifted & crossed)
           } else {
-            let [self_a, self_b] = cast::<u8x64, [u8x32; 2]>(self);
-            cast([self_a.unbounded_shr_scalar(rhs), self_b.unbounded_shr_scalar(rhs)])
+            by_halves!(u8x32::unbounded_shr_scalar, self; rhs)
           }
         }
     }
@@ -751,10 +739,7 @@ impl u8x64 {
                 let (result, overflow) = self.overflowing_add_signed(rhs);
                 overflow.select(rhs.is_positive().cast_unsigned(), result)
             } else {
-                Self(Inner {
-                    lo: self.0.lo.saturating_add_signed(rhs.0.lo),
-                    hi: self.0.hi.saturating_add_signed(rhs.0.hi),
-                })
+                by_halves!(u8x32::saturating_add_signed, self, rhs: i8x32)
             }
         }
     }

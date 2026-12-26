@@ -557,10 +557,7 @@ impl u64x4 {
             let shift_by = rhs & Self::splat(63);
             Self(_mm256_sllv_epi64(self.0, shift_by.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo << rhs.0.lo,
-              hi: self.0.hi << rhs.0.hi,
-            })
+            by_halves!(u64x2::shl_backend, self, rhs)
           }
         }
     }
@@ -573,10 +570,7 @@ impl u64x4 {
             let shift = cast([rhs as u64 & 63, 0]);
             Self(_mm256_sll_epi64(self.0, shift))
           } else {
-            Self(Inner {
-              lo: self.0.lo << rhs,
-              hi: self.0.hi << rhs,
-            })
+            by_halves!(u64x2::shl_scalar_backend, self; rhs)
           }
         }
     }
@@ -589,10 +583,7 @@ impl u64x4 {
             let shift_by = rhs & Self::splat(63);
             Self(_mm256_srlv_epi64(self.0, shift_by.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo >> rhs.0.lo,
-              hi: self.0.hi >> rhs.0.hi,
-            })
+            by_halves!(u64x2::shr_backend, self, rhs)
           }
         }
     }
@@ -605,10 +596,7 @@ impl u64x4 {
             let shift = cast([rhs as u64 & 63, 0]);
             Self(_mm256_srl_epi64(self.0, shift))
           } else {
-            Self(Inner {
-              lo: self.0.lo >> rhs,
-              hi: self.0.hi >> rhs,
-            })
+            by_halves!(u64x2::shr_scalar_backend, self; rhs)
           }
         }
     }
@@ -641,10 +629,7 @@ impl u64x4 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_sllv_epi64(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.unbounded_shl(rhs.0.lo),
-              hi: self.0.hi.unbounded_shl(rhs.0.hi),
-            })
+            by_halves!(u64x2::unbounded_shl, self, rhs)
           }
         }
     }
@@ -655,10 +640,7 @@ impl u64x4 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_sll_epi64(self.0, cast([rhs as u64, 0])))
           } else {
-            Self(Inner {
-              lo: self.0.lo.unbounded_shl_scalar(rhs),
-              hi: self.0.hi.unbounded_shl_scalar(rhs),
-            })
+            by_halves!(u64x2::unbounded_shl_scalar, self; rhs)
           }
         }
     }
@@ -669,10 +651,7 @@ impl u64x4 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_srlv_epi64(self.0, rhs.0))
           } else {
-            Self(Inner {
-              lo: self.0.lo.unbounded_shr(rhs.0.lo),
-              hi: self.0.hi.unbounded_shr(rhs.0.hi),
-            })
+            by_halves!(u64x2::unbounded_shr, self, rhs)
           }
         }
     }
@@ -683,10 +662,7 @@ impl u64x4 {
           if #[cfg(target_feature="avx2")] {
             Self(_mm256_srl_epi64(self.0, cast([rhs as u64, 0])))
           } else {
-            Self(Inner {
-              lo: self.0.lo.unbounded_shr_scalar(rhs),
-              hi: self.0.hi.unbounded_shr_scalar(rhs),
-            })
+            by_halves!(u64x2::unbounded_shr_scalar, self; rhs)
           }
         }
     }
@@ -814,10 +790,7 @@ impl u64x4 {
                 let (result, overflow) = self.overflowing_add_signed(rhs);
                 overflow.select(rhs.is_positive().cast_unsigned(), result)
             } else {
-                Self(Inner {
-                    lo: self.0.lo.saturating_add_signed(rhs.0.lo),
-                    hi: self.0.hi.saturating_add_signed(rhs.0.hi),
-                })
+                by_halves!(u64x2::saturating_add_signed, self, rhs: i64x2)
             }
         }
     }
