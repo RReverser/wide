@@ -178,32 +178,20 @@ impl u64x8 {
 
     #[inline]
     pub(crate) fn interleave_low_backend(self, other: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512f")] {
-            // `_mm512_unpacklo_epi64` cannot be used because it acts within each
-            // 128-bit lane, which is a different operation.
-            let [aa, _]: [u64x4; 2] = cast(self);
-            let [ba, _]: [u64x4; 2] = cast(other);
-            cast([aa.interleave_low(ba), aa.interleave_high(ba)])
-          } else {
-            Self(Inner { lo: self.0.lo.interleave_low(other.0.lo), hi: self.0.lo.interleave_high(other.0.lo) })
-          }
-        }
+        // `_mm512_unpacklo_epi64` cannot be used because it acts within each
+        // 128-bit lane, which is a different operation.
+        let [aa, _]: [u64x4; 2] = cast(self);
+        let [ba, _]: [u64x4; 2] = cast(other);
+        cast([aa.interleave_low(ba), aa.interleave_high(ba)])
     }
 
     #[inline]
     pub(crate) fn interleave_high_backend(self, other: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512f")] {
-            // `_mm512_unpackhi_epi64` cannot be used because it acts within each
-            // 128-bit lane, which is a different operation.
-            let [_, ab]: [u64x4; 2] = cast(self);
-            let [_, bb]: [u64x4; 2] = cast(other);
-            cast([ab.interleave_low(bb), ab.interleave_high(bb)])
-          } else {
-            Self(Inner { lo: self.0.hi.interleave_low(other.0.hi), hi: self.0.hi.interleave_high(other.0.hi) })
-          }
-        }
+        // `_mm512_unpackhi_epi64` cannot be used because it acts within each
+        // 128-bit lane, which is a different operation.
+        let [_, ab]: [u64x4; 2] = cast(self);
+        let [_, bb]: [u64x4; 2] = cast(other);
+        cast([ab.interleave_low(bb), ab.interleave_high(bb)])
     }
 
     #[inline]

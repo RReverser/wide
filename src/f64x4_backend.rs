@@ -140,32 +140,20 @@ impl f64x4 {
 
     #[inline]
     pub(crate) fn interleave_low_backend(self, other: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx")] {
-            // `_mm256_unpacklo_pd` cannot be used because it actually performs
-            // a different operation.
-            let [aa, _]: [f64x2; 2] = cast(self);
-            let [ba, _]: [f64x2; 2] = cast(other);
-            cast([aa.interleave_low(ba), aa.interleave_high(ba)])
-          } else {
-            Self(Inner { lo: self.0.lo.interleave_low(other.0.lo), hi: self.0.lo.interleave_high(other.0.lo) })
-          }
-        }
+        // `_mm256_unpacklo_pd` cannot be used because it actually performs
+        // a different operation.
+        let [aa, _]: [f64x2; 2] = cast(self);
+        let [ba, _]: [f64x2; 2] = cast(other);
+        cast([aa.interleave_low(ba), aa.interleave_high(ba)])
     }
 
     #[inline]
     pub(crate) fn interleave_high_backend(self, other: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx")] {
-            // `_mm256_unpackhi_pd` cannot be used because it actually performs
-            // a different operation.
-            let [_, ab]: [f64x2; 2] = cast(self);
-            let [_, bb]: [f64x2; 2] = cast(other);
-            cast([ab.interleave_low(bb), ab.interleave_high(bb)])
-          } else {
-            Self(Inner { lo: self.0.hi.interleave_low(other.0.hi), hi: self.0.hi.interleave_high(other.0.hi) })
-          }
-        }
+        // `_mm256_unpackhi_pd` cannot be used because it actually performs
+        // a different operation.
+        let [_, ab]: [f64x2; 2] = cast(self);
+        let [_, bb]: [f64x2; 2] = cast(other);
+        cast([ab.interleave_low(bb), ab.interleave_high(bb)])
     }
 
     #[inline]
