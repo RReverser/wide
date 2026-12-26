@@ -1443,7 +1443,18 @@ impl u8x16 {
     #[inline]
     pub(crate) fn mul_keep_low_high_backend(self, rhs: Self) -> (Self, Self) {
         pick! {
-          if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
+          if #[cfg(target_feature="sse2")] {
+            let a: u16x8 = cast(self);
+            let b: u16x8 = cast(rhs);
+            let low_byte = u16x8::splat(0xff);
+            let even = (a & low_byte) * (b & low_byte);
+            let odd = (a >> 8_u32) * (b >> 8_u32);
+
+            (
+              cast((even & low_byte) | (odd << 8_u32)),
+              cast((even >> 8_u32) | (odd & u16x8::splat(0xff00))),
+            )
+          } else if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
             let low_wide_mul = vreinterpretq_u8_u16(
               vmull_u8(vget_low_u8(self.0), vget_low_u8(rhs.0)),
             );
@@ -1526,7 +1537,9 @@ impl u8x16 {
     #[inline]
     pub(crate) fn mul_keep_high_backend(self, rhs: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
+          if #[cfg(target_feature="sse2")] {
+            self.mul_keep_low_high(rhs).1
+          } else if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
             let low_wide_mul = vreinterpretq_u8_u16(
               vmull_u8(vget_low_u8(self.0), vget_low_u8(rhs.0)),
             );

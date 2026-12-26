@@ -893,29 +893,44 @@ impl u8x64 {
 
     #[inline]
     pub(crate) fn mul_keep_low_high_backend(self, rhs: Self) -> (Self, Self) {
-        // There is no `_mm512_mullo_epi8`/`_mm512_mulhi_epu8` intrinsic, so there
-        // is no `avx512bw` optimization.
+        pick! {
+          if #[cfg(target_feature="avx512bw")] {
+            let a: u16x32 = cast(self);
+            let b: u16x32 = cast(rhs);
+            let low_byte = u16x32::splat(0xff);
+            let even = (a & low_byte) * (b & low_byte);
+            let odd = (a >> 8_u32) * (b >> 8_u32);
 
-        let [self_a, self_b] = cast::<u8x64, [u8x32; 2]>(self);
-        let [rhs_a, rhs_b] = cast::<u8x64, [u8x32; 2]>(rhs);
+            (
+              cast((even & low_byte) | (odd << 8_u32)),
+              cast((even >> 8_u32) | (odd & u16x32::splat(0xff00))),
+            )
+          } else {
+            let [self_a, self_b] = cast::<u8x64, [u8x32; 2]>(self);
+            let [rhs_a, rhs_b] = cast::<u8x64, [u8x32; 2]>(rhs);
 
-        let result_a = self_a.mul_keep_low_high(rhs_a);
-        let result_b = self_b.mul_keep_low_high(rhs_b);
-        (
-            cast([result_a.0, result_b.0]),
-            cast([result_a.1, result_b.1]),
-        )
+            let result_a = self_a.mul_keep_low_high(rhs_a);
+            let result_b = self_b.mul_keep_low_high(rhs_b);
+            (
+              cast([result_a.0, result_b.0]),
+              cast([result_a.1, result_b.1]),
+            )
+          }
+        }
     }
 
     #[inline]
     pub(crate) fn mul_keep_high_backend(self, rhs: Self) -> Self {
-        // There is no `_mm512_mulhi_epu8` intrinsic, so there is no `avx512bw`
-        // optimization.
+        pick! {
+          if #[cfg(target_feature="avx512bw")] {
+            self.mul_keep_low_high(rhs).1
+          } else {
+            let [self_a, self_b] = cast::<u8x64, [u8x32; 2]>(self);
+            let [rhs_a, rhs_b] = cast::<u8x64, [u8x32; 2]>(rhs);
 
-        let [self_a, self_b] = cast::<u8x64, [u8x32; 2]>(self);
-        let [rhs_a, rhs_b] = cast::<u8x64, [u8x32; 2]>(rhs);
-
-        cast([self_a.mul_keep_high(rhs_a), self_b.mul_keep_high(rhs_b)])
+            cast([self_a.mul_keep_high(rhs_a), self_b.mul_keep_high(rhs_b)])
+          }
+        }
     }
 }
 }

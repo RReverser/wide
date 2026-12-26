@@ -531,7 +531,14 @@ impl i8x16 {
     #[inline]
     pub(crate) fn widening_mul_backend(self, rhs: Self) -> i16x16 {
         pick! {
-          if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
+          if #[cfg(all(target_feature="sse2", not(target_feature="avx2")))] {
+            let a: i16x8 = cast(self);
+            let b: i16x8 = cast(rhs);
+            let even = (a << 8_u32).mul_keep_high(b << 8_u32);
+            let odd = (a >> 8_u32) * (b >> 8_u32);
+
+            cast([even.interleave_low(odd), even.interleave_high(odd)])
+          } else if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
             let low_wide_mul = vmull_s8(vget_low_s8(self.0), vget_low_s8(rhs.0));
             let high_wide_mul = vmull_s8(vget_high_s8(self.0), vget_high_s8(rhs.0));
 
@@ -568,7 +575,17 @@ impl i8x16 {
     #[inline]
     pub(crate) fn mul_keep_low_high_backend(self, rhs: Self) -> (u8x16, i8x16) {
         pick! {
-          if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
+          if #[cfg(target_feature="sse2")] {
+            let a: i16x8 = cast(self);
+            let b: i16x8 = cast(rhs);
+            let even: u16x8 = cast((a << 8_u32).mul_keep_high(b << 8_u32));
+            let odd: u16x8 = cast((a >> 8_u32) * (b >> 8_u32));
+
+            (
+              cast((even & u16x8::splat(0xff)) | (odd << 8_u32)),
+              cast((even >> 8_u32) | (odd & u16x8::splat(0xff00))),
+            )
+          } else if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
             let low_wide_mul = vreinterpretq_s8_s16(
               vmull_s8(vget_low_s8(self.0), vget_low_s8(rhs.0)),
             );
@@ -652,7 +669,9 @@ impl i8x16 {
     #[inline]
     pub(crate) fn mul_keep_high_backend(self, rhs: Self) -> Self {
         pick! {
-          if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
+          if #[cfg(target_feature="sse2")] {
+            self.mul_keep_low_high(rhs).1
+          } else if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
             let low_wide_mul = vreinterpretq_s8_s16(
               vmull_s8(vget_low_s8(self.0), vget_low_s8(rhs.0)),
             );
