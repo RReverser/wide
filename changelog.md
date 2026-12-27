@@ -21,6 +21,9 @@
 * [#443](https://github.com/Lokathor/wide/pull/443): Add `shuffle_consts`
   function to `u64x4`, `i64x4`, `f64x4`
 
+* [#460](https://github.com/Lokathor/wide/pull/460): Add `fast_dot` function to
+  `i8x16`, `i8x32`, `i8x64`
+
 * [#413](https://github.com/Lokathor/wide/pull/413): Add the Nightly-only
   `nightly_wasm64` cargo feature to support `wasm64` with `simd128`
 
