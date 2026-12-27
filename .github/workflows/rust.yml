@@ -19,7 +19,7 @@ jobs:
         - { target: i686-pc-windows-msvc, toolchain: nightly, os: windows-latest }
         # x86_64
         - { target: x86_64-unknown-linux-gnu, toolchain: "1.90", os: ubuntu-latest }
-        - { target: x86_64-unknown-linux-gnu, toolchain: stable, os: ubuntu-latest }
+        - { target: x86_64-unknown-linux-gnu, toolchain: stable, os: ubuntu-latest, snapshots: x86_64 i686 aarch64 }
         - { target: x86_64-unknown-linux-gnu, toolchain: beta, os: ubuntu-latest }
         - { target: x86_64-unknown-linux-gnu, toolchain: nightly, os: ubuntu-latest }
         # aarch64
@@ -28,10 +28,10 @@ jobs:
         - { target: aarch64-apple-darwin, toolchain: beta, os: macos-latest }
         - { target: aarch64-apple-darwin, toolchain: nightly, os: macos-latest }
         # wasm32
-        - { target: wasm32-wasip1, toolchain: "1.90", os: ubuntu-latest, wasmtime: v39.0.1 }
-        - { target: wasm32-wasip1, toolchain: stable, os: ubuntu-latest, wasmtime: v39.0.1 }
-        - { target: wasm32-wasip1, toolchain: beta, os: ubuntu-latest, wasmtime: v39.0.1 }
-        - { target: wasm32-wasip1, toolchain: nightly, os: ubuntu-latest, wasmtime: v39.0.1 }
+        - { target: wasm32-wasip1, toolchain: "1.90", os: ubuntu-latest, wasmtime: v52.0.1 }
+        - { target: wasm32-wasip1, toolchain: stable, os: ubuntu-latest, wasmtime: v52.0.1, snapshots: wasm }
+        - { target: wasm32-wasip1, toolchain: beta, os: ubuntu-latest, wasmtime: v52.0.1 }
+        - { target: wasm32-wasip1, toolchain: nightly, os: ubuntu-latest, wasmtime: v52.0.1 }
     steps:
     - uses: actions/checkout@v5
     - uses: dtolnay/rust-toolchain@master
@@ -104,7 +104,18 @@ jobs:
         CARGO_TARGET_WASM32_WASIP1_RUNNER: wasmtime run --dir .
         CARGO_TARGET_WASM32_WASIP1_RUSTFLAGS: "-C target-feature=-simd128"
       run: cargo test --target ${{ matrix.rust.target }} --all-features -- --nocapture
-  
+
+    # See `mca/README.md`. The versions are fixed because others can generate
+    # different code.
+    - name: Check the cycles of every function
+      if: matrix.rust.snapshots
+      run: |
+        curl https://apt.llvm.org/llvm.sh -sSf | sudo bash -s -- 23
+        sudo apt-get install -y llvm-23
+        rustup toolchain install 1.101.0 --target i686-unknown-linux-gnu,aarch64-unknown-linux-gnu,wasm32-unknown-unknown
+        LLVM_MCA=llvm-mca-23 cargo +1.101.0 run -p mca -- ${{ matrix.rust.snapshots }}
+        git diff --exit-code mca
+
   build_check_only:
     runs-on: ${{ matrix.rust.os }}
     strategy:
