@@ -941,6 +941,38 @@ impl i8x16 {
     }
 
     #[inline]
+    pub(crate) fn fast_dot_i32_backend(self, rhs: Self) -> i32x4 {
+        pick! {
+          if #[cfg(target_feature="avxvnni")] {
+            let (unsigned, signed) = self.move_signs(rhs);
+
+            i32x4(_mm_dpbusd_avx_epi32(i32x4::ZERO.0, unsigned.0, signed.0))
+          } else if #[cfg(all(target_feature="avx512vnni",target_feature="avx512vl"))] {
+            let (unsigned, signed) = self.move_signs(rhs);
+
+            i32x4(_mm_dpbusd_epi32(i32x4::ZERO.0, unsigned.0, signed.0))
+          } else if #[cfg(target_feature="sse2")] {
+            self.fast_dot_backend(rhs).dot(i16x8::ONE)
+          } else if #[cfg(target_feature="relaxed-simd")] {
+            // Don't use `i32x4_relaxed_dot_i8x16_i7x16_add` for this: LLVM uses it
+            // by itself where a sum is added to the result, but can't remove the
+            // addition of a zero.
+            i32x4(i32x4_extadd_pairwise_i16x8(self.fast_dot_backend(rhs).0))
+          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))] {
+            // TODO: use `vdotq_s32` where `dotprod` is enabled once the MSRV has it
+            i32x4(vpaddlq_s16(self.fast_dot_backend(rhs).0))
+          } else {
+            // Leaving the even lanes in the high bytes and shifting their products
+            // is faster than shifting both inputs back.
+            let (a, b) = (cast::<i8x16, i16x8>(self), cast::<i8x16, i16x8>(rhs));
+            let even = (a << 8_u32).dot(b << 8_u32) >> 16_u32;
+
+            even + (a >> 8_u32).dot(b >> 8_u32)
+          }
+        }
+    }
+
+    #[inline]
     pub(crate) fn from_slice_unaligned_backend(input: &[i8]) -> Self {
         assert!(input.len() >= 16);
 

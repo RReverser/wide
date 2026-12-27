@@ -79,6 +79,8 @@ macro_rules! safe_target_feature {
                     #[cfg_attr(target_feature = "avx512ifma", target_feature(enable = "avx512ifma"))]
                     #[cfg_attr(target_feature = "avx512vbmi", target_feature(enable = "avx512vbmi"))]
                     #[cfg_attr(target_feature = "avx512vl", target_feature(enable = "avx512vl"))]
+                    #[cfg_attr(target_feature = "avx512vnni", target_feature(enable = "avx512vnni"))]
+                    #[cfg_attr(target_feature = "avxvnni", target_feature(enable = "avxvnni"))]
                     #[cfg_attr(target_feature = "fma", target_feature(enable = "fma"))]
                     #[cfg_attr(target_feature = "neon", target_feature(enable = "neon"))]
                     #[cfg_attr(target_feature = "sse", target_feature(enable = "sse"))]

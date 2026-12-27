@@ -389,6 +389,28 @@ impl i8x32 {
     }
 
     #[inline]
+    pub(crate) fn fast_dot_i32_backend(self, rhs: Self) -> i32x8 {
+        pick! {
+          if #[cfg(target_feature="avxvnni")] {
+            let (unsigned, signed) = self.move_signs(rhs);
+
+            i32x8(_mm256_dpbusd_avx_epi32(i32x8::ZERO.0, unsigned.0, signed.0))
+          } else if #[cfg(all(target_feature="avx512vnni",target_feature="avx512vl"))] {
+            let (unsigned, signed) = self.move_signs(rhs);
+
+            i32x8(_mm256_dpbusd_epi32(i32x8::ZERO.0, unsigned.0, signed.0))
+          } else if #[cfg(target_feature="avx2")] {
+            self.fast_dot_backend(rhs).dot(i16x16::ONE)
+          } else {
+            let [self_a, self_b] = cast::<i8x32, [i8x16; 2]>(self);
+            let [rhs_a, rhs_b] = cast::<i8x32, [i8x16; 2]>(rhs);
+
+            cast([self_a.fast_dot_i32(rhs_a), self_b.fast_dot_i32(rhs_b)])
+          }
+        }
+    }
+
+    #[inline]
     pub(crate) fn swizzle_half_backend(self, rhs: i8x32) -> i8x32 {
         pick! {
           if #[cfg(target_feature="avx2")] {

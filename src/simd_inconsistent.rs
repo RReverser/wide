@@ -299,6 +299,23 @@ impl i8x16 {
         self.fast_dot_backend(rhs)
     }
 
+    /// Partially computes the dot product.
+    ///
+    /// First this multiplies the input 8-bit integers. Then this horizontally
+    /// adds each four adjacent products, resulting in four 32-bit integers.
+    ///
+    /// Neither vector may contain [`i8::MIN`]. It gives different results on
+    /// different targets, so debug assertions prohibit it.
+    #[inline]
+    #[must_use]
+    pub fn fast_dot_i32(self, rhs: Self) -> i32x4 {
+        debug_assert!(
+            (self.simd_ne(Self::MIN) & rhs.simd_ne(Self::MIN)).all(),
+            "`fast_dot_i32` doesn't support `i8::MIN`"
+        );
+        self.fast_dot_i32_backend(rhs)
+    }
+
     /// Returns a new vector where each element is based on the index values in
     /// `rhs`.
     ///
@@ -412,6 +429,23 @@ impl i8x32 {
         );
         self.fast_dot_backend(rhs)
     }
+
+    /// Partially computes the dot product.
+    ///
+    /// First this multiplies the input 8-bit integers. Then this horizontally
+    /// adds each four adjacent products, resulting in eight 32-bit integers.
+    ///
+    /// Neither vector may contain [`i8::MIN`]. It gives different results on
+    /// different targets, so debug assertions prohibit it.
+    #[inline]
+    #[must_use]
+    pub fn fast_dot_i32(self, rhs: Self) -> i32x8 {
+        debug_assert!(
+            (self.simd_ne(Self::MIN) & rhs.simd_ne(Self::MIN)).all(),
+            "`fast_dot_i32` doesn't support `i8::MIN`"
+        );
+        self.fast_dot_i32_backend(rhs)
+    }
 }
 
 /// The following functionality exists only for [`i8x64`], or only for
@@ -433,6 +467,23 @@ impl i8x64 {
             "`fast_dot` doesn't support `i8::MIN`"
         );
         self.fast_dot_backend(rhs)
+    }
+
+    /// Partially computes the dot product.
+    ///
+    /// First this multiplies the input 8-bit integers. Then this horizontally
+    /// adds each four adjacent products, resulting in sixteen 32-bit integers.
+    ///
+    /// Neither vector may contain [`i8::MIN`]. It gives different results on
+    /// different targets, so debug assertions prohibit it.
+    #[inline]
+    #[must_use]
+    pub fn fast_dot_i32(self, rhs: Self) -> i32x16 {
+        debug_assert!(
+            (self.simd_ne(Self::MIN) & rhs.simd_ne(Self::MIN)).all(),
+            "`fast_dot_i32` doesn't support `i8::MIN`"
+        );
+        self.fast_dot_i32_backend(rhs)
     }
 }
 

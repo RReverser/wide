@@ -373,6 +373,24 @@ impl i8x64 {
           }
         }
     }
+
+    #[inline]
+    pub(crate) fn fast_dot_i32_backend(self, rhs: Self) -> i32x16 {
+        pick! {
+          if #[cfg(all(target_feature="avx512vnni",target_feature="avx512bw"))] {
+            let (unsigned, signed) = self.move_signs(rhs);
+
+            i32x16(_mm512_dpbusd_epi32(i32x16::ZERO.0, unsigned.0, signed.0))
+          } else if #[cfg(target_feature="avx512bw")] {
+            self.fast_dot_backend(rhs).dot(i16x32::ONE)
+          } else {
+            let [self_a, self_b] = cast::<i8x64, [i8x32; 2]>(self);
+            let [rhs_a, rhs_b] = cast::<i8x64, [i8x32; 2]>(rhs);
+
+            cast([self_a.fast_dot_i32(rhs_a), self_b.fast_dot_i32(rhs_b)])
+          }
+        }
+    }
 }
 }
 

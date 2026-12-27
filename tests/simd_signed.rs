@@ -362,3 +362,43 @@ fn test_fast_dot() {
 fn test_fast_dot_min() {
     let _ = i8x16::ONE.fast_dot(i8x16::MIN);
 }
+
+#[test]
+fn test_fast_dot_i32() {
+    // `fast_dot_i32` only exists for `i8`.
+    macro_rules! test {
+        ($Simd:ident, $N:literal, $Output:ident) => {
+            let test = |a: [i8; $N], b: [i8; $N]| {
+                let product = |i: usize| i32::from(a[i]) * i32::from(b[i]);
+                let expected = $Output::from_array(std::array::from_fn(|i| {
+                    (4 * i..4 * i + 4).map(product).sum()
+                }));
+                let actual = $Simd::from_array(a).fast_dot_i32($Simd::from_array(b));
+
+                assert_eq!(actual, expected, dbg!(a, b));
+            };
+
+            // The largest products, whose sums don't fit 16 bits.
+            for a in [-127, 127] {
+                for b in [-127, 127] {
+                    test([a; $N], [b; $N]);
+                }
+            }
+
+            for (a, b) in fuzz_iter::<([i8; $N], [i8; $N])>() {
+                test(a.map(|x| x.max(-127)), b.map(|x| x.max(-127)));
+            }
+        };
+    }
+
+    test!(i8x16, 16, i32x4);
+    test!(i8x32, 32, i32x8);
+    test!(i8x64, 64, i32x16);
+}
+
+#[test]
+#[cfg(debug_assertions)]
+#[should_panic = "`fast_dot_i32` doesn't support `i8::MIN`"]
+fn test_fast_dot_i32_min() {
+    let _ = i8x16::ONE.fast_dot_i32(i8x16::MIN);
+}
