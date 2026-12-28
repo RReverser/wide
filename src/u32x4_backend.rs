@@ -1211,18 +1211,27 @@ impl u32x4 {
 
                 use core::arch::asm;
 
+                // The compiler doesn't re-encode inline assembly, so builds with
+                // `avx` must ask for `vpshufd` themselves. `pshufd` preserves the
+                // upper half of the `ymm` register that it writes to, which makes it
+                // wait for the old value, or costs a state transition on older CPUs.
+                #[cfg(target_feature = "avx")]
+                macro_rules! pshufd { () => { "vpshufd" } }
+                #[cfg(not(target_feature = "avx"))]
+                macro_rules! pshufd { () => { "pshufd" } }
+
                 let value: __m128i = self.0;
                 let result: __m128i;
 
                 // SAFETY:
-                // - `pshufd` is guaranteed with `sse2`
+                // - `pshufd` is guaranteed with `sse2`, and `vpshufd` with `avx`
                 // - This operation is `pure` because it only depends on the input
                 // - This operation is `nomem` because it only uses registers
                 // - This operation is `nostack` because it only uses registers
                 // - `result` always gets initialized
                 unsafe {
                   asm!(
-                    "pshufd {result}, {value}, {immediate}",
+                    concat!(pshufd!(), " {result}, {value}, {immediate}"),
                     result = lateout(xmm_reg) result,
                     value = in(xmm_reg) value,
                     immediate = const {

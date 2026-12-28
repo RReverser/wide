@@ -107,6 +107,11 @@
   other functions for `f32x*` and `f64x*` by marking rarely taken branches as
   cold
 
+* [#470](https://github.com/Lokathor/wide/pull/470): Use the `avx`
+  instruction instead of the `sse2` one in builds with `avx` for
+  `shuffle_consts` of `u32x4`, `i32x4` and `f32x4`, and for the minimum and
+  maximum reductions of `f32x*`
+
 ### Fixed
 
 * [#458](https://github.com/Lokathor/wide/issues/458): Fix handling of special
