@@ -93,12 +93,10 @@ impl i8x16 {
     #[inline]
     pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
         pick! {
-          if #[cfg(target_feature="sse2")] {
+          if #[cfg(any(target_feature="sse2", all(target_feature="neon", target_arch="aarch64")))] {
             !self.simd_gt(rhs)
           } else if #[cfg(target_feature="simd128")] {
             Self(i8x16_le(self.0, rhs.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            !self.simd_gt(rhs)
           } else {
             Self::from_array([
               if self.0.arr[0] <= rhs.0.arr[0] { -1 } else { 0 },
@@ -125,12 +123,10 @@ impl i8x16 {
     #[inline]
     pub(crate) fn simd_ge_backend(self, rhs: Self) -> Self {
         pick! {
-          if #[cfg(target_feature="sse2")] {
+          if #[cfg(any(target_feature="sse2", all(target_feature="neon", target_arch="aarch64")))] {
             !self.simd_lt(rhs)
           } else if #[cfg(target_feature="simd128")] {
             Self(i8x16_ge(self.0, rhs.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            !self.simd_lt(rhs)
           } else {
             Self::from_array([
               if self.0.arr[0] >= rhs.0.arr[0] { -1 } else { 0 },

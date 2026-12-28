@@ -414,13 +414,11 @@ impl f64x2 {
           if #[cfg(target_feature="ssse3")] {
             let a = _mm_hadd_pd(self.0, self.0);
             cast::<__m128d, [f64; 2]>(a)[0]
-          } else if #[cfg(any(target_feature="sse2", target_feature="simd128"))] {
-            let a: [f64;2] = cast(self);
-            a.iter().sum()
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
             vgetq_lane_f64(self.0,0) + vgetq_lane_f64(self.0,1)
           } else {
-            self.0.arr.iter().sum()
+            let a: [f64;2] = cast(self);
+            a.iter().sum()
           }
         }
     }

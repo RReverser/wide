@@ -49,12 +49,10 @@ impl u64x2 {
     #[inline]
     pub(crate) fn simd_ne_backend(self, rhs: Self) -> Self {
         pick! {
-          if #[cfg(target_feature="sse4.1")] {
+          if #[cfg(any(target_feature="sse4.1", all(target_feature="neon", target_arch="aarch64")))] {
             !self.simd_eq(rhs)
           } else if #[cfg(target_feature="simd128")] {
             Self(u64x2_ne(self.0, rhs.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            !self.simd_eq(rhs)
           } else {
             let s: [u64;2] = cast(self);
             let r: [u64;2] = cast(rhs);
@@ -103,9 +101,11 @@ impl u64x2 {
     #[inline]
     pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
         pick! {
-          if #[cfg(any(target_feature="sse4.1", target_feature="simd128"))] {
-            !self.simd_gt(rhs)
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
+          if #[cfg(any(
+            target_feature="sse4.1",
+            target_feature="simd128",
+            all(target_feature="neon", target_arch="aarch64"),
+          ))] {
             !self.simd_gt(rhs)
           } else {
             let s: [u64;2] = cast(self);
@@ -121,9 +121,11 @@ impl u64x2 {
     #[inline]
     pub(crate) fn simd_ge_backend(self, rhs: Self) -> Self {
         pick! {
-          if #[cfg(any(target_feature="sse4.1", target_feature="simd128"))] {
-            !self.simd_lt(rhs)
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
+          if #[cfg(any(
+            target_feature="sse4.1",
+            target_feature="simd128",
+            all(target_feature="neon", target_arch="aarch64"),
+          ))] {
             !self.simd_lt(rhs)
           } else {
             let s: [u64;2] = cast(self);
@@ -590,13 +592,11 @@ impl u64x2 {
     #[inline]
     pub(crate) fn reduce_add_backend(self) -> u64 {
         pick! {
-          if #[cfg(any(target_feature="sse2", target_feature="simd128"))] {
-            let array: [u64; 2] = cast(self);
-            array[0].wrapping_add(array[1])
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
+          if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
             vgetq_lane_u64(self.0, 0).wrapping_add(vgetq_lane_u64(self.0, 1))
           } else {
-            self.0.arr[0].wrapping_add(self.0.arr[1])
+            let array: [u64; 2] = cast(self);
+            array[0].wrapping_add(array[1])
           }
         }
     }
@@ -604,13 +604,11 @@ impl u64x2 {
     #[inline]
     pub(crate) fn reduce_mul_backend(self) -> u64 {
         pick! {
-          if #[cfg(any(target_feature="sse2", target_feature="simd128"))] {
-            let array: [u64; 2] = cast(self);
-            array[0].wrapping_mul(array[1])
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
+          if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
             vgetq_lane_u64(self.0, 0).wrapping_mul(vgetq_lane_u64(self.0, 1))
           } else {
-            self.0.arr[0].wrapping_mul(self.0.arr[1])
+            let array: [u64; 2] = cast(self);
+            array[0].wrapping_mul(array[1])
           }
         }
     }
@@ -752,13 +750,11 @@ impl u64x2 {
     #[inline]
     pub(crate) fn reduce_max_backend(self) -> u64 {
         pick! {
-          if #[cfg(any(target_feature="sse2", target_feature="simd128"))] {
-            let array: [u64; 2] = cast(self);
-            array[0].max(array[1])
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
+          if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
             vgetq_lane_u64(self.0, 0).max(vgetq_lane_u64(self.0, 1))
           } else {
-            self.0.arr[0].max(self.0.arr[1])
+            let array: [u64; 2] = cast(self);
+            array[0].max(array[1])
           }
         }
     }
@@ -766,13 +762,11 @@ impl u64x2 {
     #[inline]
     pub(crate) fn reduce_min_backend(self) -> u64 {
         pick! {
-          if #[cfg(any(target_feature="sse2", target_feature="simd128"))] {
-            let array: [u64; 2] = cast(self);
-            array[0].min(array[1])
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
+          if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
             vgetq_lane_u64(self.0, 0).min(vgetq_lane_u64(self.0, 1))
           } else {
-            self.0.arr[0].min(self.0.arr[1])
+            let array: [u64; 2] = cast(self);
+            array[0].min(array[1])
           }
         }
     }
