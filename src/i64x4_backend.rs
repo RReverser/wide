@@ -24,20 +24,6 @@ safe_target_feature! {
 // There should be a utilities `impl` block at the bottom of the file.
 impl i64x4 {
     #[inline]
-    pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            !Self(_mm256_xor_si256(_mm256_cmpgt_epi64(self.0, rhs.0), _mm256_cmpeq_epi64(self.0, rhs.0)))
-          } else {
-            Self(Inner {
-              lo: self.0.lo.simd_lt(rhs.0.lo),
-              hi: self.0.hi.simd_lt(rhs.0.hi),
-            })
-          }
-        }
-    }
-
-    #[inline]
     pub(crate) fn simd_gt_backend(self, rhs: Self) -> Self {
         pick! {
           if #[cfg(target_feature="avx2")] {
@@ -46,34 +32,6 @@ impl i64x4 {
             Self(Inner {
               lo: self.0.lo.simd_gt(rhs.0.lo),
               hi: self.0.hi.simd_gt(rhs.0.hi),
-            })
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            !self.simd_gt(rhs)
-          } else {
-            Self(Inner {
-              lo: self.0.lo.simd_le(rhs.0.lo),
-              hi: self.0.hi.simd_le(rhs.0.hi),
-            })
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_ge_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            !self.simd_lt(rhs)
-          } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ge(rhs.0.lo),
-              hi: self.0.hi.simd_ge(rhs.0.hi),
             })
           }
         }

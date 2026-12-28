@@ -27,27 +27,6 @@ safe_target_feature! {
 // There should be a utilities `impl` block at the bottom of the file.
 impl i64x2 {
     #[inline]
-    pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="sse4.2")] {
-            // only has gt, so flip arguments around to get lt
-            Self(_mm_cmpgt_epi64( rhs.0, self.0))
-          } else if #[cfg(target_feature="simd128")] {
-            Self(i64x2_lt(self.0, rhs.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            Self(vreinterpretq_s64_u64(vcltq_s64(self.0, rhs.0)))
-          } else {
-            let s: [i64;2] = cast(self);
-            let r: [i64;2] = cast(rhs);
-            cast([
-              if s[0] < r[0] { -1_i64 } else { 0 },
-              if s[1] < r[1] { -1_i64 } else { 0 },
-            ])
-          }
-        }
-    }
-
-    #[inline]
     pub(crate) fn simd_gt_backend(self, rhs: Self) -> Self {
         pick! {
           if #[cfg(target_feature="sse4.2")] {
@@ -62,42 +41,6 @@ impl i64x2 {
             cast([
               if s[0] > r[0] { -1_i64 } else { 0 },
               if s[1] > r[1] { -1_i64 } else { 0 },
-            ])
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(any(target_feature="sse4.1", all(target_feature="neon", target_arch="aarch64")))] {
-            !self.simd_gt(rhs)
-          } else if #[cfg(target_feature="simd128")] {
-            Self(i64x2_le(self.0, rhs.0))
-          } else {
-            let s: [i64;2] = cast(self);
-            let r: [i64;2] = cast(rhs);
-            cast([
-              if s[0] <= r[0] { -1_i64 } else { 0 },
-              if s[1] <= r[1] { -1_i64 } else { 0 },
-            ])
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_ge_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(any(target_feature="sse4.1", all(target_feature="neon", target_arch="aarch64")))] {
-            !self.simd_lt(rhs)
-          } else if #[cfg(target_feature="simd128")] {
-            Self(i64x2_ge(self.0, rhs.0))
-          } else {
-            let s: [i64;2] = cast(self);
-            let r: [i64;2] = cast(rhs);
-            cast([
-              if s[0] >= r[0] { -1_i64 } else { 0 },
-              if s[1] >= r[1] { -1_i64 } else { 0 },
             ])
           }
         }

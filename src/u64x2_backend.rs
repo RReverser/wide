@@ -47,30 +47,6 @@ impl u64x2 {
     }
 
     #[inline]
-    pub(crate) fn simd_ne_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(any(target_feature="sse4.1", all(target_feature="neon", target_arch="aarch64")))] {
-            !self.simd_eq(rhs)
-          } else if #[cfg(target_feature="simd128")] {
-            Self(u64x2_ne(self.0, rhs.0))
-          } else {
-            let s: [u64;2] = cast(self);
-            let r: [u64;2] = cast(rhs);
-            cast([
-              if s[0] != r[0] { -1_i64 } else { 0 },
-              if s[1] != r[1] { -1_i64 } else { 0 },
-            ])
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        // lt is just gt the other way around
-        rhs.simd_gt(self)
-    }
-
-    #[inline]
     pub(crate) fn simd_gt_backend(self, rhs: Self) -> Self {
         pick! {
           if #[cfg(target_feature="sse4.2")] {
@@ -93,46 +69,6 @@ impl u64x2 {
             cast([
               if s[0] > r[0] { u64::MAX } else { 0 },
               if s[1] > r[1] { u64::MAX } else { 0 },
-            ])
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(any(
-            target_feature="sse4.1",
-            target_feature="simd128",
-            all(target_feature="neon", target_arch="aarch64"),
-          ))] {
-            !self.simd_gt(rhs)
-          } else {
-            let s: [u64;2] = cast(self);
-            let r: [u64;2] = cast(rhs);
-            cast([
-              if s[0] <= r[0] { -1_i64 } else { 0 },
-              if s[1] <= r[1] { -1_i64 } else { 0 },
-            ])
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_ge_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(any(
-            target_feature="sse4.1",
-            target_feature="simd128",
-            all(target_feature="neon", target_arch="aarch64"),
-          ))] {
-            !self.simd_lt(rhs)
-          } else {
-            let s: [u64;2] = cast(self);
-            let r: [u64;2] = cast(rhs);
-            cast([
-              if s[0] >= r[0] { -1_i64 } else { 0 },
-              if s[1] >= r[1] { -1_i64 } else { 0 },
             ])
           }
         }
@@ -340,11 +276,6 @@ impl u64x2 {
     }
 
     #[inline]
-    pub(crate) fn shuffle_wrapping_3_backend(inputs: [Self; 3], indices: u64x2) -> u64x2 {
-        inputs.shuffle(indices % 6)
-    }
-
-    #[inline]
     pub(crate) fn shuffle_4_backend(inputs: [Self; 4], indices: u64x2) -> u64x2 {
         let self_bytes = cast::<[u64x2; 4], [u8x16; 4]>(inputs);
         let byte_indices = indices.to_byte_indices();
@@ -357,11 +288,6 @@ impl u64x2 {
         // Even if the `u8x16::shuffle` implementation is zeroing, our 64-bit to
         // 8-bit can trigger an overflow causing incorrect behavior
         inputs.shuffle(indices) & indices.simd_lt(8)
-    }
-
-    #[inline]
-    pub(crate) fn shuffle_wrapping_4_backend(inputs: [Self; 4], indices: u64x2) -> u64x2 {
-        inputs.shuffle(indices & 7)
     }
 
     #[inline]
@@ -466,22 +392,6 @@ safe_target_feature! {
 // result in a compile error. There should be a utilities `impl` block at the
 // bottom of the file.
 impl u64x2 {
-    #[inline]
-    pub(crate) fn neg_backend(self) -> Self {
-        pick! {
-            if #[cfg(all(target_arch = "aarch64", target_feature = "neon"))] {
-                Self(vreinterpretq_u64_s64(vnegq_s64(vreinterpretq_s64_u64(self.0))))
-            } else {
-                Self::default() - self
-            }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn not_backend(self) -> Self {
-        self ^ cast::<u128, u64x2>(u128::MAX)
-    }
-
     #[inline]
     pub(crate) fn add_backend(self, rhs: Self) -> Self {
         pick! {

@@ -1677,6 +1677,19 @@ macro_rules! impl_simd_float {
       pub fn powf(self, n: $T) -> Self {
         self.powf_simd(Self::splat(n))
       }
+
+      #[inline]
+      fn not_backend(self) -> Self {
+        self ^ const { Self::from_bits($UnsignedSimd::MAX) }
+      }
+
+      #[inline]
+      fn rem_backend(self, rhs: Self) -> Self {
+        let self_array = self.to_array();
+        let rhs_array = rhs.to_array();
+
+        Self::from_array(core::array::from_fn(|i| self_array[i] % rhs_array[i]))
+      }
     }
   };
 }

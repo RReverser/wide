@@ -38,26 +38,6 @@ impl u16x16 {
     }
 
     #[inline]
-    pub(crate) fn simd_ne_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            !self.simd_eq(rhs)
-          } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ne(rhs.0.lo),
-              hi: self.0.hi.simd_ne(rhs.0.hi),
-            })
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        // no gt, so just reverse to get same answer
-        Self::simd_gt(rhs, self)
-    }
-
-    #[inline]
     pub(crate) fn simd_gt_backend(self, rhs: Self) -> Self {
         pick! {
           if #[cfg(target_feature = "avx2")] {
@@ -71,34 +51,6 @@ impl u16x16 {
             Self(Inner {
               lo: self.0.lo.simd_gt(rhs.0.lo),
               hi: self.0.hi.simd_gt(rhs.0.hi),
-            })
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            !self.simd_gt(rhs)
-          } else {
-            Self(Inner {
-              lo: self.0.lo.simd_le(rhs.0.lo),
-              hi: self.0.hi.simd_le(rhs.0.hi),
-            })
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_ge_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            !self.simd_lt(rhs)
-          } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ge(rhs.0.lo),
-              hi: self.0.hi.simd_ge(rhs.0.hi),
             })
           }
         }
@@ -308,11 +260,6 @@ impl u16x16 {
     }
 
     #[inline]
-    pub(crate) fn shuffle_wrapping_3_backend(inputs: [Self; 3], indices: u16x16) -> u16x16 {
-        inputs.shuffle(indices % 48)
-    }
-
-    #[inline]
     pub(crate) fn shuffle_4_backend(inputs: [Self; 4], indices: u16x16) -> u16x16 {
         let self_bytes = cast::<[u16x16; 4], [u8x32; 4]>(inputs);
         let byte_indices = indices.to_byte_indices();
@@ -325,11 +272,6 @@ impl u16x16 {
         // Even if the `u8x32` shuffle is zeroing, our 16-bit to 8-bit index
         // conversion breaks for out of bounds indices.
         inputs.shuffle(indices) & indices.simd_lt(64)
-    }
-
-    #[inline]
-    pub(crate) fn shuffle_wrapping_4_backend(inputs: [Self; 4], indices: u16x16) -> u16x16 {
-        inputs.shuffle(indices & 63)
     }
 
     #[inline]
@@ -436,34 +378,6 @@ safe_target_feature! {
 // result in a compile error. There should be a utilities `impl` block at the
 // bottom of the file.
 impl u16x16 {
-    #[inline]
-    pub(crate) fn neg_backend(self) -> Self {
-        pick! {
-            if #[cfg(target_feature = "avx2")] {
-                Self::default() - self
-            } else {
-                Self(Inner {
-                    lo: -self.0.lo,
-                    hi: -self.0.hi,
-                })
-            }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn not_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            self ^ Self::MAX
-          } else {
-            Self(Inner {
-              lo: !self.0.lo,
-              hi: !self.0.hi,
-            })
-          }
-        }
-    }
-
     #[inline]
     pub(crate) fn add_backend(self, rhs: Self) -> Self {
         pick! {

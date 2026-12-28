@@ -52,20 +52,6 @@ impl f32x8 {
     }
 
     #[inline]
-    pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx")] {
-            Self(_mm256_cmp_ps::<{_CMP_LT_OQ}>(self.0, rhs.0))
-          } else {
-            Self(Inner {
-              lo: self.0.lo.simd_lt(rhs.0.lo),
-              hi: self.0.hi.simd_lt(rhs.0.hi),
-            })
-          }
-        }
-    }
-
-    #[inline]
     pub(crate) fn simd_gt_backend(self, rhs: Self) -> Self {
         pick! {
           if #[cfg(target_feature="avx")] {
@@ -74,20 +60,6 @@ impl f32x8 {
             Self(Inner {
               lo: self.0.lo.simd_gt(rhs.0.lo),
               hi: self.0.hi.simd_gt(rhs.0.hi),
-            })
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx")] {
-            Self(_mm256_cmp_ps::<{_CMP_LE_OQ}>(self.0, rhs.0))
-          } else {
-            Self(Inner {
-              lo: self.0.lo.simd_le(rhs.0.lo),
-              hi: self.0.hi.simd_le(rhs.0.hi),
             })
           }
         }
@@ -246,21 +218,6 @@ impl f32x8 {
     }
 
     #[inline]
-    pub(crate) fn not_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx")] {
-            let all_bits = const { Self::from_bits(u32x8::MAX) };
-            self ^ all_bits
-          } else {
-            Self(Inner {
-              lo: !self.0.lo,
-              hi: !self.0.hi,
-            })
-          }
-        }
-    }
-
-    #[inline]
     pub(crate) fn add_backend(self, rhs: Self) -> Self {
         pick! {
           if #[cfg(target_feature="avx")] {
@@ -314,20 +271,6 @@ impl f32x8 {
             })
           }
         }
-    }
-
-    #[inline]
-    pub(crate) fn rem_backend(self, rhs: Self) -> Self {
-        Self::from_array([
-            self.to_array()[0] % rhs.to_array()[0],
-            self.to_array()[1] % rhs.to_array()[1],
-            self.to_array()[2] % rhs.to_array()[2],
-            self.to_array()[3] % rhs.to_array()[3],
-            self.to_array()[4] % rhs.to_array()[4],
-            self.to_array()[5] % rhs.to_array()[5],
-            self.to_array()[6] % rhs.to_array()[6],
-            self.to_array()[7] % rhs.to_array()[7],
-        ])
     }
 
     #[inline]

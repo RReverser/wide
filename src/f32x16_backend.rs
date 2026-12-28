@@ -58,23 +58,6 @@ impl f32x16 {
     }
 
     #[inline]
-    pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512f")] {
-            Self(_mm512_maskz_mov_ps(
-              _mm512_cmp_ps_mask::<{_CMP_LT_OQ}>(self.0, rhs.0),
-              _mm512_castsi512_ps(_mm512_set1_epi32(-1)),
-            ))
-          } else {
-            Self(Inner {
-              lo: self.0.lo.simd_lt(rhs.0.lo),
-              hi: self.0.hi.simd_lt(rhs.0.hi),
-            })
-          }
-        }
-    }
-
-    #[inline]
     pub(crate) fn simd_gt_backend(self, rhs: Self) -> Self {
         pick! {
           if #[cfg(target_feature="avx512f")] {
@@ -86,23 +69,6 @@ impl f32x16 {
             Self(Inner {
               lo: self.0.lo.simd_gt(rhs.0.lo),
               hi: self.0.hi.simd_gt(rhs.0.hi),
-            })
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512f")] {
-            Self(_mm512_maskz_mov_ps(
-              _mm512_cmp_ps_mask::<{_CMP_LE_OQ}>(self.0, rhs.0),
-              _mm512_castsi512_ps(_mm512_set1_epi32(-1)),
-            ))
-          } else {
-            Self(Inner {
-              lo: self.0.lo.simd_le(rhs.0.lo),
-              hi: self.0.hi.simd_le(rhs.0.hi),
             })
           }
         }
@@ -221,18 +187,6 @@ impl f32x16 {
     }
 
     #[inline]
-    pub(crate) fn not_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512dq")] {
-            Self(_mm512_xor_ps(self.0, _mm512_set1_ps(f32::from_bits(u32::MAX))))
-          } else {
-            let [self_lo, self_hi] = cast::<f32x16, [f32x8; 2]>(self);
-            cast([!self_lo, !self_hi])
-          }
-        }
-    }
-
-    #[inline]
     pub(crate) fn add_backend(self, rhs: Self) -> Self {
         pick! {
           if #[cfg(target_feature="avx512f")] {
@@ -280,28 +234,6 @@ impl f32x16 {
             Self(Inner { lo: self.0.lo / rhs.0.lo, hi: self.0.hi / rhs.0.hi })
           }
         }
-    }
-
-    #[inline]
-    pub(crate) fn rem_backend(self, rhs: Self) -> Self {
-        Self::from_array([
-            self.to_array()[0] % rhs.to_array()[0],
-            self.to_array()[1] % rhs.to_array()[1],
-            self.to_array()[2] % rhs.to_array()[2],
-            self.to_array()[3] % rhs.to_array()[3],
-            self.to_array()[4] % rhs.to_array()[4],
-            self.to_array()[5] % rhs.to_array()[5],
-            self.to_array()[6] % rhs.to_array()[6],
-            self.to_array()[7] % rhs.to_array()[7],
-            self.to_array()[8] % rhs.to_array()[8],
-            self.to_array()[9] % rhs.to_array()[9],
-            self.to_array()[10] % rhs.to_array()[10],
-            self.to_array()[11] % rhs.to_array()[11],
-            self.to_array()[12] % rhs.to_array()[12],
-            self.to_array()[13] % rhs.to_array()[13],
-            self.to_array()[14] % rhs.to_array()[14],
-            self.to_array()[15] % rhs.to_array()[15],
-        ])
     }
 
     #[inline]

@@ -686,7 +686,7 @@ macro_rules! define_simd {
 
       #[inline]
       fn simd_lt(self, rhs: Self) -> Self {
-        self.simd_lt_backend(rhs)
+        rhs.simd_gt(self)
       }
     }
 
@@ -1235,6 +1235,12 @@ macro_rules! simd_backend_float_autofill {
         Bitmask = $Bitmask:ident,
     ) => {
         #[inline]
+        fn simd_le_backend(self, rhs: Self) -> Self {
+            // This is not `!self.simd_gt(rhs)`, which is true for NaN.
+            rhs.simd_ge(self)
+        }
+
+        #[inline]
         fn replace_const_backend<const INDEX: usize>(self, value: $T) -> Self {
             Self::from_bits(self.to_bits().replace_const::<INDEX>(value.to_bits()))
         }
@@ -1333,6 +1339,16 @@ macro_rules! simd_backend_signed_autofill {
             self.cast_unsigned()
                 .simd_ne(other.cast_unsigned())
                 .cast_signed()
+        }
+
+        #[inline]
+        fn simd_le_backend(self, rhs: Self) -> Self {
+            !self.simd_gt(rhs)
+        }
+
+        #[inline]
+        fn simd_ge_backend(self, rhs: Self) -> Self {
+            !self.simd_lt(rhs)
         }
 
         #[inline]
@@ -1468,7 +1484,36 @@ macro_rules! simd_backend_unsigned_autofill {
         UnsignedSimd = $UnsignedSimd:ident,
         Bitmask = $Bitmask:ident,
     ) => {
-        // There are currently no such functions.
+        #[inline]
+        fn simd_ne_backend(self, rhs: Self) -> Self {
+            !self.simd_eq(rhs)
+        }
+
+        #[inline]
+        fn simd_le_backend(self, rhs: Self) -> Self {
+            !self.simd_gt(rhs)
+        }
+
+        #[inline]
+        fn simd_ge_backend(self, rhs: Self) -> Self {
+            !self.simd_lt(rhs)
+        }
+
+        // Without the target features, LLVM compiles these to slower code.
+        safe_target_feature! {
+            Self = $Simd,
+            {
+                #[inline]
+                fn shuffle_wrapping_3_backend(inputs: [Self; 3], indices: Self) -> Self {
+                    inputs.shuffle(indices % ($N * 3))
+                }
+
+                #[inline]
+                fn shuffle_wrapping_4_backend(inputs: [Self; 4], indices: Self) -> Self {
+                    inputs.shuffle(indices & ($N * 4 - 1) as $T)
+                }
+            }
+        }
     };
 }
 

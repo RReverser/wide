@@ -63,24 +63,6 @@ impl f64x2 {
     }
 
     #[inline]
-    pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="sse2")] {
-            Self(_mm_cmplt_pd(self.0, rhs.0))
-          } else if #[cfg(target_feature="simd128")] {
-            Self(f64x2_lt(self.0, rhs.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            Self(vreinterpretq_f64_u64(vcltq_f64(self.0, rhs.0)))
-          } else {
-            Self::from_array([
-              if self.0.arr[0] < rhs.0.arr[0] { f64::from_bits(u64::MAX) } else { 0.0 },
-              if self.0.arr[1] < rhs.0.arr[1] { f64::from_bits(u64::MAX) } else { 0.0 },
-            ])
-          }
-        }
-    }
-
-    #[inline]
     pub(crate) fn simd_gt_backend(self, rhs: Self) -> Self {
         pick! {
           if #[cfg(target_feature="sse2")] {
@@ -93,24 +75,6 @@ impl f64x2 {
             Self::from_array([
               if self.0.arr[0] > rhs.0.arr[0] { f64::from_bits(u64::MAX) } else { 0.0 },
               if self.0.arr[1] > rhs.0.arr[1] { f64::from_bits(u64::MAX) } else { 0.0 },
-            ])
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="sse2")] {
-            Self(_mm_cmple_pd(self.0, rhs.0))
-          } else if #[cfg(target_feature="simd128")] {
-            Self(f64x2_le(self.0, rhs.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            Self(vreinterpretq_f64_u64(vcleq_f64(self.0, rhs.0)))
-          } else {
-            Self::from_array([
-              if self.0.arr[0] <= rhs.0.arr[0] { f64::from_bits(u64::MAX) } else { 0.0 },
-              if self.0.arr[1] <= rhs.0.arr[1] { f64::from_bits(u64::MAX) } else { 0.0 },
             ])
           }
         }
@@ -256,25 +220,6 @@ impl f64x2 {
     }
 
     #[inline]
-    pub(crate) fn not_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="sse2")] {
-            let all_bits = const { Self::from_bits(u64x2::MAX) };
-            self ^ all_bits
-          } else if #[cfg(target_feature="simd128")] {
-            Self(v128_not(self.0))
-          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
-            Self(vreinterpretq_f64_u32(vmvnq_u32(vreinterpretq_u32_f64(self.0))))
-          } else {
-            Self::from_array([
-              f64::from_bits(!self.0.arr[0].to_bits()),
-              f64::from_bits(!self.0.arr[1].to_bits()),
-            ])
-          }
-        }
-    }
-
-    #[inline]
     pub(crate) fn add_backend(self, rhs: Self) -> Self {
         pick! {
           if #[cfg(target_feature="sse2")] {
@@ -344,14 +289,6 @@ impl f64x2 {
             ])
           }
         }
-    }
-
-    #[inline]
-    pub(crate) fn rem_backend(self, rhs: Self) -> Self {
-        Self::from_array([
-            self.to_array()[0] % rhs.to_array()[0],
-            self.to_array()[1] % rhs.to_array()[1],
-        ])
     }
 
     #[inline]

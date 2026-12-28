@@ -38,35 +38,6 @@ impl u8x32 {
     }
 
     #[inline]
-    pub(crate) fn simd_ne_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            !self.simd_eq(rhs)
-          } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ne(rhs.0.lo),
-              hi: self.0.hi.simd_ne(rhs.0.hi),
-            })
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            // Convert from u8 to i8.
-            let offset = Self::splat(0x80);
-            let self_i8 = (self ^ offset).0;
-            let rhs_i8 = (rhs ^ offset).0;
-            Self(_mm256_cmpgt_epi8(rhs_i8, self_i8))
-          } else {
-            Self(Inner { lo: self.0.lo.simd_lt(rhs.0.lo), hi: self.0.hi.simd_lt(rhs.0.hi) })
-          }
-        }
-    }
-
-    #[inline]
     pub(crate) fn simd_gt_backend(self, rhs: Self) -> Self {
         pick! {
           if #[cfg(target_feature="avx2")] {
@@ -77,38 +48,6 @@ impl u8x32 {
             Self(_mm256_cmpgt_epi8(self_i8,rhs_i8))
           } else {
             Self(Inner { lo: self.0.lo.simd_gt(rhs.0.lo), hi: self.0.hi.simd_gt(rhs.0.hi) })
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            // Convert from u8 to i8.
-            let offset = Self::splat(0x80);
-            let self_i8 = (self ^ offset).0;
-            let rhs_i8 = (rhs ^ offset).0;
-            let gt_mask = Self(_mm256_cmpgt_epi8(self_i8,rhs_i8));
-            gt_mask ^ Self::splat(0xFF)
-          } else {
-            Self(Inner { lo: self.0.lo.simd_le(rhs.0.lo), hi: self.0.hi.simd_le(rhs.0.hi) })
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_ge_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            // Convert from u8 to i8.
-            let offset = Self::splat(0x80);
-            let self_i8 = (self ^ offset).0;
-            let rhs_i8 = (rhs ^ offset).0;
-            let lt_mask = Self(_mm256_cmpgt_epi8(rhs_i8, self_i8));
-            lt_mask ^ Self::splat(0xFF)
-          } else {
-            Self(Inner { lo: self.0.lo.simd_ge(rhs.0.lo), hi: self.0.hi.simd_ge(rhs.0.hi) })
           }
         }
     }
@@ -334,11 +273,6 @@ impl u8x32 {
     }
 
     #[inline]
-    pub(crate) fn shuffle_wrapping_3_backend(inputs: [Self; 3], indices: u8x32) -> u8x32 {
-        inputs.shuffle(indices % 96)
-    }
-
-    #[inline]
     pub(crate) fn shuffle_4_backend(inputs: [Self; 4], indices: u8x32) -> u8x32 {
         [inputs[0], inputs[1]].shuffle_zeroing(indices)
             | [inputs[2], inputs[3]].shuffle_zeroing(indices - 64)
@@ -347,11 +281,6 @@ impl u8x32 {
     #[inline]
     pub(crate) fn shuffle_zeroing_4_backend(inputs: [Self; 4], indices: u8x32) -> u8x32 {
         inputs.shuffle(indices)
-    }
-
-    #[inline]
-    pub(crate) fn shuffle_wrapping_4_backend(inputs: [Self; 4], indices: u8x32) -> u8x32 {
-        inputs.shuffle(indices & 127)
     }
 
     #[inline]
@@ -464,34 +393,6 @@ safe_target_feature! {
 // result in a compile error. There should be a utilities `impl` block at the
 // bottom of the file.
 impl u8x32 {
-    #[inline]
-    pub(crate) fn neg_backend(self) -> Self {
-        pick! {
-            if #[cfg(target_feature = "avx2")] {
-                Self::default() - self
-            } else {
-                Self(Inner {
-                    lo: -self.0.lo,
-                    hi: -self.0.hi,
-                })
-            }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn not_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx2")] {
-            self ^ Self::MAX
-          } else {
-            Self(Inner {
-              lo: !self.0.lo,
-              hi: !self.0.hi,
-            })
-          }
-        }
-    }
-
     #[inline]
     pub(crate) fn add_backend(self, rhs: Self) -> Self {
         pick! {

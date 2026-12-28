@@ -41,40 +41,6 @@ impl u32x16 {
     }
 
     #[inline]
-    pub(crate) fn simd_ne_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512f")] {
-            Self(_mm512_maskz_mov_epi32(
-              _mm512_cmp_epu32_mask::<{_MM_CMPINT_NE}>(self.0, rhs.0),
-              _mm512_set1_epi32(-1),
-            ))
-          } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ne(rhs.0.lo),
-              hi: self.0.hi.simd_ne(rhs.0.hi),
-            })
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512f")] {
-            Self(_mm512_maskz_mov_epi32(
-              _mm512_cmp_epu32_mask::<{_MM_CMPINT_LT}>(self.0, rhs.0),
-              _mm512_set1_epi32(-1),
-            ))
-          } else {
-            Self(Inner {
-              lo: rhs.0.lo.simd_gt(self.0.lo),
-              hi: rhs.0.hi.simd_gt(self.0.hi),
-            })
-          }
-        }
-    }
-
-    #[inline]
     pub(crate) fn simd_gt_backend(self, rhs: Self) -> Self {
         pick! {
           if #[cfg(target_feature="avx512f")] {
@@ -86,40 +52,6 @@ impl u32x16 {
             Self(Inner {
               lo: self.0.lo.simd_gt(rhs.0.lo),
               hi: self.0.hi.simd_gt(rhs.0.hi),
-            })
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512f")] {
-            Self(_mm512_maskz_mov_epi32(
-              _mm512_cmp_epu32_mask::<{_MM_CMPINT_LE}>(self.0, rhs.0),
-              _mm512_set1_epi32(-1),
-            ))
-          } else {
-            Self(Inner {
-              lo: self.0.lo.simd_le(rhs.0.lo),
-              hi: self.0.hi.simd_le(rhs.0.hi),
-            })
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_ge_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512f")] {
-            Self(_mm512_maskz_mov_epi32(
-              _mm512_cmp_epu32_mask::<{_MM_CMPINT_NLT}>(self.0, rhs.0),
-              _mm512_set1_epi32(-1),
-            ))
-          } else {
-            Self(Inner {
-              lo: self.0.lo.simd_ge(rhs.0.lo),
-              hi: self.0.hi.simd_ge(rhs.0.hi),
             })
           }
         }
@@ -316,11 +248,6 @@ impl u32x16 {
     }
 
     #[inline]
-    pub(crate) fn shuffle_wrapping_3_backend(inputs: [Self; 3], indices: u32x16) -> u32x16 {
-        inputs.shuffle(indices % 48)
-    }
-
-    #[inline]
     pub(crate) fn shuffle_4_backend(inputs: [Self; 4], indices: u32x16) -> u32x16 {
         [inputs[0], inputs[1]].shuffle_zeroing(indices)
             | [inputs[2], inputs[3]].shuffle_zeroing(indices - 32)
@@ -329,11 +256,6 @@ impl u32x16 {
     #[inline]
     pub(crate) fn shuffle_zeroing_4_backend(inputs: [Self; 4], indices: u32x16) -> u32x16 {
         inputs.shuffle(indices)
-    }
-
-    #[inline]
-    pub(crate) fn shuffle_wrapping_4_backend(inputs: [Self; 4], indices: u32x16) -> u32x16 {
-        inputs.shuffle(indices & 63)
     }
 
     #[inline]
@@ -456,34 +378,6 @@ safe_target_feature! {
 // result in a compile error. There should be a utilities `impl` block at the
 // bottom of the file.
 impl u32x16 {
-    #[inline]
-    pub(crate) fn neg_backend(self) -> Self {
-        pick! {
-            if #[cfg(target_feature = "avx512f")] {
-                Self::default() - self
-            } else {
-                Self(Inner {
-                    lo: -self.0.lo,
-                    hi: -self.0.hi,
-                })
-            }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn not_backend(self) -> Self {
-        pick! {
-          if #[cfg(target_feature="avx512f")] {
-            Self(_mm512_xor_si512(self.0, _mm512_set1_epi32(-1)))
-          } else {
-            Self(Inner {
-              lo: !self.0.lo,
-              hi: !self.0.hi,
-            })
-          }
-        }
-    }
-
     #[inline]
     pub(crate) fn add_backend(self, rhs: Self) -> Self {
         pick! {

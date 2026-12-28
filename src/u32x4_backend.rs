@@ -47,30 +47,6 @@ impl u32x4 {
     }
 
     #[inline]
-    pub(crate) fn simd_ne_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(any(target_feature="sse2", all(target_feature="neon", target_arch="aarch64")))] {
-            !self.simd_eq(rhs)
-          } else if #[cfg(target_feature="simd128")] {
-            Self(u32x4_ne(self.0, rhs.0))
-          } else {
-            Self::from_array([
-              if self.0.arr[0] != rhs.0.arr[0] { u32::MAX } else { 0 },
-              if self.0.arr[1] != rhs.0.arr[1] { u32::MAX } else { 0 },
-              if self.0.arr[2] != rhs.0.arr[2] { u32::MAX } else { 0 },
-              if self.0.arr[3] != rhs.0.arr[3] { u32::MAX } else { 0 },
-            ])
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_lt_backend(self, rhs: Self) -> Self {
-        // lt is just gt the other way around
-        rhs.simd_gt(self)
-    }
-
-    #[inline]
     pub(crate) fn simd_gt_backend(self, rhs: Self) -> Self {
         pick! {
           if #[cfg(target_feature="sse2")] {
@@ -87,42 +63,6 @@ impl u32x4 {
               if self.0.arr[1] > rhs.0.arr[1] { u32::MAX } else { 0 },
               if self.0.arr[2] > rhs.0.arr[2] { u32::MAX } else { 0 },
               if self.0.arr[3] > rhs.0.arr[3] { u32::MAX } else { 0 },
-            ])
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_le_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(any(target_feature="sse2", all(target_feature="neon", target_arch="aarch64")))] {
-            !self.simd_gt(rhs)
-          } else if #[cfg(target_feature="simd128")] {
-            Self(u32x4_le(self.0, rhs.0))
-          } else {
-            Self::from_array([
-              if self.0.arr[0] <= rhs.0.arr[0] { u32::MAX } else { 0 },
-              if self.0.arr[1] <= rhs.0.arr[1] { u32::MAX } else { 0 },
-              if self.0.arr[2] <= rhs.0.arr[2] { u32::MAX } else { 0 },
-              if self.0.arr[3] <= rhs.0.arr[3] { u32::MAX } else { 0 },
-            ])
-          }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn simd_ge_backend(self, rhs: Self) -> Self {
-        pick! {
-          if #[cfg(any(target_feature="sse2", all(target_feature="neon", target_arch="aarch64")))] {
-            !self.simd_lt(rhs)
-          } else if #[cfg(target_feature="simd128")] {
-            Self(u32x4_ge(self.0, rhs.0))
-          } else {
-            Self::from_array([
-              if self.0.arr[0] >= rhs.0.arr[0] { u32::MAX } else { 0 },
-              if self.0.arr[1] >= rhs.0.arr[1] { u32::MAX } else { 0 },
-              if self.0.arr[2] >= rhs.0.arr[2] { u32::MAX } else { 0 },
-              if self.0.arr[3] >= rhs.0.arr[3] { u32::MAX } else { 0 },
             ])
           }
         }
@@ -350,11 +290,6 @@ impl u32x4 {
     }
 
     #[inline]
-    pub(crate) fn shuffle_wrapping_3_backend(inputs: [Self; 3], indices: u32x4) -> u32x4 {
-        inputs.shuffle(indices % 12)
-    }
-
-    #[inline]
     pub(crate) fn shuffle_4_backend(inputs: [Self; 4], indices: u32x4) -> u32x4 {
         let self_bytes = cast::<[u32x4; 4], [u8x16; 4]>(inputs);
         let byte_indices = indices.to_byte_indices();
@@ -367,11 +302,6 @@ impl u32x4 {
         // Even if the `u8x16::shuffle` implementation is zeroing, our 32-bit to
         // 8-bit can trigger an overflow causing incorrect behavior
         inputs.shuffle(indices) & indices.simd_lt(16)
-    }
-
-    #[inline]
-    pub(crate) fn shuffle_wrapping_4_backend(inputs: [Self; 4], indices: u32x4) -> u32x4 {
-        inputs.shuffle(indices & 15)
     }
 
     #[inline]
@@ -474,22 +404,6 @@ safe_target_feature! {
 // result in a compile error. There should be a utilities `impl` block at the
 // bottom of the file.
 impl u32x4 {
-    #[inline]
-    pub(crate) fn neg_backend(self) -> Self {
-        pick! {
-            if #[cfg(all(target_arch = "aarch64", target_feature = "neon"))] {
-                Self(vreinterpretq_u32_s32(vnegq_s32(vreinterpretq_s32_u32(self.0))))
-            } else {
-                Self::default() - self
-            }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn not_backend(self) -> Self {
-        self ^ cast::<u128, u32x4>(u128::MAX)
-    }
-
     #[inline]
     pub(crate) fn add_backend(self, rhs: Self) -> Self {
         pick! {
