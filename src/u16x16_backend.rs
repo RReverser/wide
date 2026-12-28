@@ -334,7 +334,13 @@ impl u16x16 {
 
     #[inline]
     pub(crate) fn transpose_backend(data: [Self; 16]) -> [Self; 16] {
-        transpose_squares!(data, u16x8, [0 1])
+        pick! {
+          if #[cfg(target_feature="avx2")] {
+            transpose_halves!(data, _mm256_unpacklo_epi16, _mm256_unpackhi_epi16, [0 1 2 3])
+          } else {
+            transpose_squares!(data, u16x8, [0 1])
+          }
+        }
     }
 
     #[inline]

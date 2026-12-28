@@ -56,7 +56,8 @@
   [#441](https://github.com/Lokathor/wide/pull/441),
   [#444](https://github.com/Lokathor/wide/pull/444),
   [#453](https://github.com/Lokathor/wide/pull/453),
-  [#454](https://github.com/Lokathor/wide/pull/454): Speed up `transpose` for
+  [#454](https://github.com/Lokathor/wide/pull/454),
+  [#473](https://github.com/Lokathor/wide/pull/473): Speed up `transpose` for
   nearly all types and targets
 
 * [#472](https://github.com/Lokathor/wide/pull/472): Speed up `shuffle_consts` on

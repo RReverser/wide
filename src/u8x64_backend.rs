@@ -320,7 +320,13 @@ impl u8x64 {
 
     #[inline]
     pub(crate) fn transpose_backend(data: [Self; 64]) -> [Self; 64] {
-        transpose_squares!(data, u8x16, [0 1 2 3])
+        pick! {
+          if #[cfg(target_feature="avx2")] {
+            transpose_squares!(data, u8x32, [0 1])
+          } else {
+            transpose_squares!(data, u8x16, [0 1 2 3])
+          }
+        }
     }
 
     #[inline]

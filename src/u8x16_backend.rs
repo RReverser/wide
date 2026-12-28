@@ -530,7 +530,13 @@ impl u8x16 {
     #[inline]
     pub(crate) fn transpose_backend(data: [Self; 16]) -> [Self; 16] {
         pick! {
-          if #[cfg(target_feature="simd128")] {
+          if #[cfg(target_feature="avx2")] {
+            let join = |i: usize| join_rows!(data[i].0, data[i + 8].0);
+            let columns: [u64x4; 8] = cast(
+              transpose_pairs!(join, _mm256_unpacklo_epi8, _mm256_unpackhi_epi8, [0 1 2 3])
+            );
+            cast(columns.map(|columns| columns.shuffle_consts::<0, 2, 1, 3>()))
+          } else if #[cfg(target_feature="simd128")] {
             // interleaving neighbours leaves two transposes of pairs of lanes,
             // which each fit in registers
             let pairs: [[Self; 2]; 8] = cast(data);

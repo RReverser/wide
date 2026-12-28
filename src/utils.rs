@@ -1035,13 +1035,15 @@ mod tests {
 ///
 /// Use this macro for:
 ///
-/// * 128-bit vectors
+/// * 128-bit vectors, except those with 16 lanes on AVX2
 /// * 256-bit vectors with 4 lanes
 /// * 512-bit vectors with 8 lanes on AVX-512
 ///
-/// Use `transpose_squares!` for all others. Moving lanes between the 128-bit
-/// halves of a vector is slow. Squares do it twice per vector, and this macro
-/// would do it in each of its three or more rounds.
+/// On AVX2, use `transpose_pairs!` for 128-bit vectors with 16 lanes and
+/// `transpose_halves!` for 256-bit ones with 16 or 32. Use `transpose_squares!`
+/// for all others. Moving lanes between the 128-bit halves of a vector is slow.
+/// Squares do it twice per vector, and this macro would do it in each of its
+/// three or more rounds.
 ///
 /// This is a macro since the compiler doesn't always unroll a loop over the
 /// vectors, which leaves them in memory.
@@ -1052,6 +1054,82 @@ macro_rules! transpose_interleaved {
             [$($a,)* $($b,)*] = [$($a.interleave_low($b), $a.interleave_high($b),)*];
         }
         [$($a,)* $($b,)*]
+    }};
+}
+
+/// Joins two `__m128i` rows into a `__m256i` for `transpose_pairs!`.
+///
+/// LLVM would load the first row together with the one after it, only to
+/// overwrite that one. CPUs can't forward two separate stores to a single load,
+/// so rows that were just stored would take several times longer to load. The
+/// empty assembly hides from LLVM that the first row comes from memory.
+#[cfg(target_feature = "avx2")]
+macro_rules! join_rows {
+    ($low:expr, $high:expr) => {{
+        let mut low: __m128i = $low;
+        // SAFETY: This assembly has no instructions.
+        unsafe {
+            core::arch::asm!(
+                "/* {low} */",
+                low = inout(xmm_reg) low,
+                options(pure, nomem, nostack, preserves_flags),
+            );
+        }
+        cast::<[__m128i; 2], __m256i>([low, $high])
+    }};
+}
+
+/// Transposes two squares of 128-bit vectors at once in 256-bit registers.
+///
+/// `$join` takes the index of a row, and returns the register with that row of
+/// the first square in its low half and of the second in its high half. It has
+/// to join single vectors: a cast of a whole array goes through the stack, which
+/// is several times slower for rows that are already in registers.
+///
+/// The macro returns the registers of the result, each of which holds the same
+/// columns of both squares. The squares can have fewer rows than lanes. A column
+/// then doesn't fill its 128-bit half, so the next columns follow it there.
+///
+/// It also takes the instructions that interleave the smallest lanes within each
+/// 128-bit half, and the indices of the first half of the rows.
+///
+/// This moves twice as many lanes per instruction as transposing each square on
+/// its own, but joining the rows adds slow moves between 128-bit halves. They
+/// only pay off when there are enough rounds to speed up, so vectors with 8 or
+/// fewer lanes use the other macros.
+#[cfg(target_feature = "avx2")]
+macro_rules! transpose_pairs {
+    ($join:expr, $low:ident, $high:ident, [$($i:literal)*]) => {{
+        const HALF: usize = [$($i),*].len();
+
+        let join = $join;
+        let mut rows = [$(join($i),)* $(join($i + HALF)),*];
+        for _ in 0..const { HALF.ilog2() + 1 } {
+            rows = [$($low(rows[$i], rows[$i + HALF]), $high(rows[$i], rows[$i + HALF])),*];
+        }
+        rows
+    }};
+}
+
+/// Transposes a square of 256-bit vectors with `transpose_pairs!`, and takes the
+/// same parameters after the vectors.
+///
+/// The squares that share registers are the ones below each other, because
+/// transposing them gives whole rows of the result.
+#[cfg(target_feature = "avx2")]
+macro_rules! transpose_halves {
+    ($data:ident, $low:ident, $high:ident, $indices:tt) => {{
+        let half = const { Self::LANES as usize / 2 };
+        let left = |i: usize| {
+            u64x4::shuffle_consts_2::<0, 1, 4, 5>(cast($data[i]), cast($data[i + half])).0
+        };
+        let right = |i: usize| {
+            u64x4::shuffle_consts_2::<2, 3, 6, 7>(cast($data[i]), cast($data[i + half])).0
+        };
+        cast([
+            transpose_pairs!(left, $low, $high, $indices),
+            transpose_pairs!(right, $low, $high, $indices),
+        ])
     }};
 }
 

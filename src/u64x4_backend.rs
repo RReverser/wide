@@ -997,7 +997,7 @@ impl u64x4 {
 
     /// Swaps the lanes of each pair. LLVM would merge this into the next shuffle if
     /// it weren't assembly, even where several shuffles can share the result.
-    #[cfg(all(target_feature = "avx2", any(test, not(target_feature = "avx512f"))))]
+    #[cfg(target_feature = "avx2")]
     #[inline]
     fn swap_pairs(self) -> Self {
         let result: __m256i;
@@ -1016,7 +1016,6 @@ impl u64x4 {
     }
 
     /// Selects four lanes from the concatenation of `a` and `b`.
-    #[cfg(any(test, not(target_feature = "avx512f")))]
     #[inline]
     pub(crate) fn shuffle_consts_2<
         const I0: usize,
@@ -1063,6 +1062,11 @@ impl u64x4 {
                 let b = b.shuffle_consts_backend::<2, 0, 3, 1>();
                 return Self::shuffle_consts_2::<1, 4, 3, 6>(a, b);
               }
+              // The code below becomes the same instructions, but the steps that LLVM
+              // takes to get there make it order the code of transposes worse, so that
+              // it can run out of registers.
+              [0, 1, 4, 5] => return Self(_mm256_permute2x128_si256::<0x20>(a.0, b.0)),
+              [2, 3, 6, 7] => return Self(_mm256_permute2x128_si256::<0x31>(a.0, b.0)),
               _ => {}
             }
 
@@ -1218,8 +1222,10 @@ mod tests {
             [1, 5, 3, 7],
             [5, 1, 7, 3],
             // Whole 128-bit pairs, also same-source even/odd without AVX2.
+            [0, 1, 4, 5],
             [0, 1, 6, 7],
             [2, 3, 4, 5],
+            [2, 3, 6, 7],
             [4, 5, 2, 3],
             [6, 7, 0, 1],
             // Three lanes from one source, also same-source even/even without AVX2.

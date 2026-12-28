@@ -332,9 +332,15 @@ impl u16x32 {
 
     #[inline]
     pub(crate) fn transpose_backend(data: [Self; 32]) -> [Self; 32] {
-        // 4x4 squares of `u16x8` are faster than 2x2 squares of `u16x16` on most
-        // targets, since `u16x16::transpose` isn't always inlined
-        transpose_squares!(data, u16x8, [0 1 2 3])
+        pick! {
+          if #[cfg(target_feature="avx2")] {
+            transpose_squares!(data, u16x16, [0 1])
+          } else {
+            // 4x4 squares of `u16x8` are faster than 2x2 squares of `u16x16` on
+            // most targets, since `u16x16::transpose` isn't always inlined
+            transpose_squares!(data, u16x8, [0 1 2 3])
+          }
+        }
     }
 
     #[inline]
