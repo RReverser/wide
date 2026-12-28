@@ -382,7 +382,15 @@ impl u32x4 {
 
     #[inline]
     pub(crate) fn transpose_backend(data: [Self; 4]) -> [Self; 4] {
-        transpose_interleaved!(data, [a b], [c d])
+        pick! {
+          if #[cfg(target_feature="avx2")] {
+            let square = data.map(|row| row.0);
+            let [square] = transpose_32_bit_squares!([square], __m128i);
+            square.map(Self)
+          } else {
+            transpose_interleaved!(data, [a b], [c d])
+          }
+        }
     }
 
     #[inline]

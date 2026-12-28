@@ -321,7 +321,23 @@ impl u32x8 {
     #[inline]
     pub(crate) fn transpose_backend(data: [Self; 8]) -> [Self; 8] {
         pick! {
-          if #[cfg(target_feature="avx2")] {
+          if #[cfg(all(target_feature="avx2", not(target_feature="avx512f")))] {
+            let [a, b, c, d, e, f, g, h] = data.map(|row| row.0);
+            let [[a, b, c, d], [e, f, g, h]] =
+              transpose_32_bit_squares!([[a, b, c, d], [e, f, g, h]], __m256i);
+            [
+              Self(_mm256_permute2x128_si256::<0x20>(a, e)),
+              Self(_mm256_permute2x128_si256::<0x20>(b, f)),
+              Self(_mm256_permute2x128_si256::<0x20>(c, g)),
+              Self(_mm256_permute2x128_si256::<0x20>(d, h)),
+              Self(_mm256_permute2x128_si256::<0x31>(a, e)),
+              Self(_mm256_permute2x128_si256::<0x31>(b, f)),
+              Self(_mm256_permute2x128_si256::<0x31>(c, g)),
+              Self(_mm256_permute2x128_si256::<0x31>(d, h)),
+            ]
+          } else if #[cfg(target_feature="avx512f")] {
+            // LLVM keeps integer unpacks here, so there is no need for assembly,
+            // which could only use 16 of the 32 registers.
             let a0 = _mm256_unpacklo_epi32(data[0].0, data[1].0);
             let a1 = _mm256_unpackhi_epi32(data[0].0, data[1].0);
             let a2 = _mm256_unpacklo_epi32(data[2].0, data[3].0);

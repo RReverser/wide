@@ -1035,7 +1035,7 @@ mod tests {
 ///
 /// Use this macro for:
 ///
-/// * 128-bit vectors
+/// * 128-bit vectors, except those with 32-bit lanes on AVX2
 /// * 256-bit vectors with 4 lanes
 /// * 512-bit vectors with 8 lanes on AVX-512
 ///
@@ -1052,6 +1052,52 @@ macro_rules! transpose_interleaved {
             [$($a,)* $($b,)*] = [$($a.interleave_low($b), $a.interleave_high($b),)*];
         }
         [$($a,)* $($b,)*]
+    }};
+}
+
+/// Transposes an array of squares, each made of four registers of type `__m128i`
+/// or `__m256i` with 32-bit lanes. Every 128-bit part is transposed on its own.
+///
+/// This uses inline assembly since LLVM often replaces integer unpacks with
+/// float ones, even for integer vectors. Intel CPUs since Ice Lake run integer
+/// unpacks on two ports, but float ones only on one:
+/// <https://uops.info/html-instr/VPUNPCKLDQ_YMM_YMM_YMM.html>
+/// <https://uops.info/html-instr/VUNPCKLPS_YMM_YMM_YMM.html>
+///
+/// Without AVX2, assembly would stop LLVM from inlining the transpose of
+/// `u32x16`, which costs more than faster unpacks save.
+#[cfg(target_feature = "avx2")]
+macro_rules! transpose_32_bit_squares {
+    ($squares:expr, __m128i) => {
+        transpose_32_bit_squares!(@registers $squares, __m128i, xmm_reg)
+    };
+    ($squares:expr, __m256i) => {
+        transpose_32_bit_squares!(@registers $squares, __m256i, ymm_reg)
+    };
+    (@registers $squares:expr, $Register:ident, $class:ident) => {{
+        #[inline(always)]
+        fn interleave(a: $Register, b: $Register) -> [$Register; 2] {
+            let (low, high);
+            // SAFETY: AVX2 guarantees these instructions. They only use registers
+            // and always write both outputs.
+            unsafe {
+                core::arch::asm!(
+                    "vpunpckldq {low}, {a}, {b}",
+                    "vpunpckhdq {a}, {a}, {b}",
+                    a = inout($class) a => high,
+                    b = in($class) b,
+                    low = out($class) low,
+                    options(pure, nomem, nostack, preserves_flags),
+                );
+            }
+            [low, high]
+        }
+
+        let round = |[a, b, c, d]: [$Register; 4]| {
+            let [[a, b], [c, d]] = [interleave(a, c), interleave(b, d)];
+            [a, b, c, d]
+        };
+        $squares.map(round).map(round)
     }};
 }
 
