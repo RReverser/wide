@@ -492,6 +492,7 @@ impl i32x8 {
 }
 }
 
+impl_dot_backend!(i32x8, i32x4, i64x4, cfg(target_feature = "avx2"));
 impl_mul_even_odd_32!(
     i32x8,
     i64x4,

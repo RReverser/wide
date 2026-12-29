@@ -532,6 +532,29 @@ safe_target_feature! {
 // Internal helpers and backend of inconsistent functions.
 impl i32x4 {
     #[inline]
+    pub(crate) fn dot_backend(self, rhs: Self) -> i64x2 {
+        pick! {
+          if #[cfg(target_feature="sse4.1")] {
+            self.dot_even_odd(rhs)
+          } else if #[cfg(target_feature="sse2")] {
+            // SSE2 only multiplies unsigned lanes. A negative lane counts as 2^32
+            // too much there, so its product is too big by the other lane times
+            // 2^32. Subtract that from the high halves for both lanes of a pair.
+            let excess = (self.is_negative() & rhs) + (rhs.is_negative() & self);
+            let excess: u64x2 = cast(excess);
+            let high_half = u64x2::splat(0xffff_ffff_0000_0000);
+            let unsigned = self.cast_unsigned().dot(rhs.cast_unsigned());
+
+            cast(unsigned - (excess << 32_u32) - (excess & high_half))
+          } else {
+            let [low, high]: [i64x2; 2] = cast(self.widening_mul(rhs));
+
+            low.interleave_low(high) + low.interleave_high(high)
+          }
+        }
+    }
+
+    #[inline]
     #[allow(dead_code)]
     pub(crate) fn to_i64(self) -> i64x4 {
         pick! {

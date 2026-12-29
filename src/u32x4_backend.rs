@@ -1139,6 +1139,19 @@ impl u32x4 {
 safe_target_feature! {
 // Internal helpers and backend of inconsistent functions.
 impl u32x4 {
+    #[inline]
+    pub(crate) fn dot_backend(self, rhs: Self) -> u64x2 {
+        pick! {
+          if #[cfg(target_feature="sse2")] {
+            self.dot_even_odd(rhs)
+          } else {
+            let [low, high]: [u64x2; 2] = cast(self.widening_mul(rhs));
+
+            low.interleave_low(high) + low.interleave_high(high)
+          }
+        }
+    }
+
     // Wrap indices modulo four so shuffle_consts_2 can pass its concatenated
     // indices through unchanged on stable Rust.
     #[inline]

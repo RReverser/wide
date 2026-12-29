@@ -1,4 +1,4 @@
-use wide::{i8x16, i8x32, i8x64, i16x8, i16x16, i16x32, i32x4, i32x8, i32x16};
+use wide::{i8x16, i8x32, i8x64, i16x8, i16x16, i16x32, i32x4, i32x8, i32x16, i64x2, i64x4, i64x8};
 
 use crate::utils::{assert_eq, for_simd_types, fuzz_iter};
 
@@ -360,4 +360,35 @@ fn test_fast_dot() {
     test!(i8x16, 16, i16x8);
     test!(i8x32, 32, i16x16);
     test!(i8x64, 64, i16x32);
+}
+
+#[test]
+fn test_dot_i32() {
+    macro_rules! test {
+        ($Simd:ident, $N:literal, $Output:ident) => {
+            let test = |a: [i32; $N], b: [i32; $N]| {
+                let product = |i: usize| i64::from(a[i]) * i64::from(b[i]);
+                let expected = $Output::from_array(std::array::from_fn(|i| {
+                    product(2 * i).wrapping_add(product(2 * i + 1))
+                }));
+                let actual = $Simd::from_array(a).dot($Simd::from_array(b));
+
+                assert_eq!(actual, expected, dbg!(a, b));
+            };
+
+            for a in [i32::MIN, -1, 1, i32::MAX] {
+                for b in [i32::MIN, -1, 1, i32::MAX] {
+                    test([a; $N], [b; $N]);
+                }
+            }
+
+            for (a, b) in fuzz_iter::<([i32; $N], [i32; $N])>() {
+                test(a, b);
+            }
+        };
+    }
+
+    test!(i32x4, 4, i64x2);
+    test!(i32x8, 8, i64x4);
+    test!(i32x16, 16, i64x8);
 }

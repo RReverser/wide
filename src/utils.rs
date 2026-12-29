@@ -1245,7 +1245,8 @@ macro_rules! impl_unsigned_dot_even_odd_16 {
 
 /// Implements `mul_even_odd` for a 32-bit type on x86, where the only widening
 /// 32-bit multiplication, `$mul`, reads just the even lanes. It returns the
-/// 64-bit products of the even and of the odd lanes.
+/// 64-bit products of the even and of the odd lanes. `dot_even_odd` returns their
+/// sum.
 macro_rules! impl_mul_even_odd_32 {
     ($Simd:ident, $WideLanes:ident, $mul:ident, $shuffle:ident, $cfg:meta) => {
         #[$cfg]
@@ -1269,6 +1270,26 @@ macro_rules! impl_mul_even_odd_32 {
                     $WideLanes($mul(self.0, rhs.0)),
                     $WideLanes($mul(odd_to_even(self), odd_to_even(rhs))),
                 ]
+            }
+
+            #[inline]
+            fn dot_even_odd(self, rhs: Self) -> $WideLanes {
+                let odd_to_even = |x: Self| {
+                    // Shifts compete with the multiplications for the same units on
+                    // Intel CPUs. Callers of `mul_even_odd` shuffle the products
+                    // afterwards, which can make shuffles here the slower choice.
+                    // `dot` doesn't, so they are never slower up to 256 bits. With
+                    // 512 bits, shifts are as fast on Intel CPUs and faster on
+                    // Zen 4 according to `llvm-mca`.
+                    if size_of::<Self>() == 64 {
+                        (cast::<Self, $WideLanes>(x) >> 32_u32).0
+                    } else {
+                        $shuffle::<0b_00_11_00_01>(x.0)
+                    }
+                };
+
+                $WideLanes($mul(self.0, rhs.0))
+                    + $WideLanes($mul(odd_to_even(self), odd_to_even(rhs)))
             }
         }
         }

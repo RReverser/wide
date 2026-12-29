@@ -46,6 +46,17 @@ impl_dot!(
     u16x8 -> u32x4,
     u16x16 -> u32x8,
     u16x32 -> u32x16,
+    u32x4 -> u64x2,
+    u32x8 -> u64x4,
+    u32x16 -> u64x8,
+);
+
+impl_dot!(
+    "The sum only overflows, and wraps to [`i64::MIN`], if all four integers of \
+     a pair of products are [`i32::MIN`].",
+    i32x4 -> i64x2,
+    i32x8 -> i64x4,
+    i32x16 -> i64x8,
 );
 
 /// The following functionality exists only for [`f32x4`], or only for

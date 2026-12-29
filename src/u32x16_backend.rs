@@ -963,6 +963,12 @@ impl u32x16 {
 }
 }
 
+impl_dot_backend!(
+    u32x16,
+    u32x8,
+    u64x8,
+    cfg(all(target_feature = "avx512f", target_feature = "avx512dq"))
+);
 impl_mul_even_odd_32!(
     u32x16,
     u64x8,
