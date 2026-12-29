@@ -974,5 +974,7 @@ impl u8x32 {
 }
 }
 
+impl_dot_backend!(u8x32, u8x16, u16x16, cfg(target_feature = "avx2"));
+impl_unsigned_dot_even_odd_8!(u8x32, u16x16, cfg(target_feature = "avx2"));
 impl_unsigned_mul_even_odd!(u8x32, u16x16, cfg(target_feature = "avx2"));
 impl_unsigned_mul_even_odd_high!(u8x32, u16x16, cfg(target_feature = "avx2"));

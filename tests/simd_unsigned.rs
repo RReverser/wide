@@ -1,4 +1,4 @@
-use wide::{u16x8, u16x16, u16x32, u32x4, u32x8, u32x16, u64x2, u64x4, u64x8};
+use wide::{u8x16, u8x32, u8x64, u16x8, u16x16, u16x32, u32x4, u32x8, u32x16, u64x2, u64x4, u64x8};
 
 use crate::utils::{assert_eq, for_simd_types, fuzz_iter};
 
@@ -123,6 +123,9 @@ fn test_dot() {
         };
     }
 
+    test!(u8x16, [u8; 16], u16x8, u16);
+    test!(u8x32, [u8; 32], u16x16, u16);
+    test!(u8x64, [u8; 64], u16x32, u16);
     test!(u16x8, [u16; 8], u32x4, u32);
     test!(u16x16, [u16; 16], u32x8, u32);
     test!(u16x32, [u16; 32], u32x16, u32);

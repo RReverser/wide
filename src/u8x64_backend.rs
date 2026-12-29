@@ -866,5 +866,7 @@ impl u8x64 {
 }
 }
 
+impl_dot_backend!(u8x64, u8x32, u16x32, cfg(target_feature = "avx512bw"));
+impl_unsigned_dot_even_odd_8!(u8x64, u16x32, cfg(target_feature = "avx512bw"));
 impl_unsigned_mul_even_odd!(u8x64, u16x32, cfg(target_feature = "avx512bw"));
 impl_unsigned_mul_even_odd_high!(u8x64, u16x32, cfg(target_feature = "avx512bw"));

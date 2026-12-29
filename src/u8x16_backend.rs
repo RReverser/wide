@@ -1646,6 +1646,19 @@ safe_target_feature! {
 // Internal helpers and backend of inconsistent functions.
 impl u8x16 {
     #[inline]
+    pub(crate) fn dot_backend(self, rhs: Self) -> u16x8 {
+        pick! {
+          if #[cfg(all(target_feature="neon",target_arch="aarch64"))] {
+            let [low, high]: [u16x8; 2] = cast(self.widening_mul(rhs));
+
+            u16x8(vpaddq_u16(low.0, high.0))
+          } else {
+            self.dot_even_odd(rhs)
+          }
+        }
+    }
+
+    #[inline]
     pub(crate) fn narrow_i16x8_backend(lhs: i16x8, rhs: i16x8) -> Self {
         pick! {
             if #[cfg(target_feature = "sse2")] {
@@ -1698,6 +1711,11 @@ impl u8x16 {
 }
 }
 
+impl_unsigned_dot_even_odd_8!(
+    u8x16,
+    u16x8,
+    cfg(not(all(target_feature = "neon", target_arch = "aarch64")))
+);
 impl_unsigned_mul_even_odd!(
     u8x16,
     u16x8,

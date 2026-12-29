@@ -1221,6 +1221,24 @@ macro_rules! impl_dot_backend {
     };
 }
 
+/// Implements `dot_even_odd` for an unsigned 8-bit type, which adds the 16-bit
+/// products of the even lanes to those of the odd lanes.
+macro_rules! impl_unsigned_dot_even_odd_8 {
+    ($Simd:ident, $WideLanes:ident, $cfg:meta) => {
+        #[$cfg]
+        impl $Simd {
+            #[inline]
+            fn dot_even_odd(self, rhs: Self) -> $WideLanes {
+                let a: $WideLanes = cast(self);
+                let b: $WideLanes = cast(rhs);
+                let low_bytes = $WideLanes::splat(0xff);
+
+                (a & low_bytes) * (b & low_bytes) + (a >> 8_u32) * (b >> 8_u32)
+            }
+        }
+    };
+}
+
 /// Implements `dot_even_odd` for an unsigned 16-bit type on x86, which adds the
 /// 32-bit products of the even lanes to those of the odd lanes.
 macro_rules! impl_unsigned_dot_even_odd_16 {
