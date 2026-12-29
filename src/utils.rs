@@ -1199,6 +1199,50 @@ macro_rules! impl_unsigned_mul_even_odd_high {
     };
 }
 
+/// Implements `dot_backend` for a type made of two `$Half`s. It uses
+/// `dot_even_odd` if the target has registers of the full width.
+macro_rules! impl_dot_backend {
+    ($Simd:ident, $Half:ident, $Output:ident, cfg($cfg:meta)) => {
+        impl $Simd {
+            #[inline]
+            pub(crate) fn dot_backend(self, rhs: Self) -> $Output {
+                pick! {
+                  if #[cfg($cfg)] {
+                    self.dot_even_odd(rhs)
+                  } else {
+                    let [self_a, self_b] = cast::<Self, [$Half; 2]>(self);
+                    let [rhs_a, rhs_b] = cast::<Self, [$Half; 2]>(rhs);
+
+                    cast([self_a.dot(rhs_a), self_b.dot(rhs_b)])
+                  }
+                }
+            }
+        }
+    };
+}
+
+/// Implements `dot_even_odd` for an unsigned 16-bit type on x86, which adds the
+/// 32-bit products of the even lanes to those of the odd lanes.
+macro_rules! impl_unsigned_dot_even_odd_16 {
+    ($Simd:ident, $WideLanes:ident, $cfg:meta) => {
+        #[$cfg]
+        impl $Simd {
+            #[inline]
+            fn dot_even_odd(self, rhs: Self) -> $WideLanes {
+                const ODD: $Simd = cast($WideLanes::splat(0xffff_0000));
+                // Get the halves of all products with two 16-bit multiplications,
+                // since 32-bit ones are slow on Intel CPUs and Zen 2.
+                let low = self * rhs;
+                let high = self.mul_keep_high(rhs);
+                let even = ODD.select(cast(cast::<Self, $WideLanes>(high) << 16_u32), low);
+                let odd = ODD.select(high, cast(cast::<Self, $WideLanes>(low) >> 16_u32));
+
+                cast::<Self, $WideLanes>(even) + cast::<Self, $WideLanes>(odd)
+            }
+        }
+    };
+}
+
 /// Implements `mul_even_odd` for a 32-bit type on x86, where the only widening
 /// 32-bit multiplication, `$mul`, reads just the even lanes. It returns the
 /// 64-bit products of the even and of the odd lanes.

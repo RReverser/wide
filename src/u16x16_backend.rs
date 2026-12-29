@@ -947,3 +947,6 @@ impl u16x16 {
     }
 }
 }
+
+impl_dot_backend!(u16x16, u16x8, u32x8, cfg(target_feature = "avx2"));
+impl_unsigned_dot_even_odd_16!(u16x16, u32x8, cfg(target_feature = "avx2"));

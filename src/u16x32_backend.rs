@@ -878,3 +878,6 @@ impl u16x32 {
     }
 }
 }
+
+impl_dot_backend!(u16x32, u16x16, u32x16, cfg(target_feature = "avx512bw"));
+impl_unsigned_dot_even_odd_16!(u16x32, u32x16, cfg(target_feature = "avx512bw"));

@@ -1,3 +1,5 @@
+use wide::{u16x8, u16x16, u16x32, u32x4, u32x8, u32x16};
+
 use crate::utils::{assert_eq, for_simd_types, fuzz_iter};
 
 #[test]
@@ -92,4 +94,36 @@ fn test_overflowing_sub_signed() {
             assert_eq!(actual, expected, dbg!(a, b));
         }
     });
+}
+
+#[test]
+fn test_dot() {
+    // `dot` is inconsistently missing from types.
+    macro_rules! test {
+        ($Simd:ident, [$T:ident; $N:literal], $Output:ident, $Wide:ident) => {
+            let test = |a: [$T; $N], b: [$T; $N]| {
+                let product = |i: usize| $Wide::from(a[i]) * $Wide::from(b[i]);
+                let expected = $Output::from_array(std::array::from_fn(|i| {
+                    product(2 * i).wrapping_add(product(2 * i + 1))
+                }));
+                let actual = $Simd::from_array(a).dot($Simd::from_array(b));
+
+                assert_eq!(actual, expected, dbg!(a, b));
+            };
+
+            for a in [0, 1, $T::MAX / 2, $T::MAX / 2 + 1, $T::MAX] {
+                for b in [0, 1, $T::MAX / 2, $T::MAX / 2 + 1, $T::MAX] {
+                    test([a; $N], [b; $N]);
+                }
+            }
+
+            for (a, b) in fuzz_iter::<([$T; $N], [$T; $N])>() {
+                test(a, b);
+            }
+        };
+    }
+
+    test!(u16x8, [u16; 8], u32x4, u32);
+    test!(u16x16, [u16; 16], u32x8, u32);
+    test!(u16x32, [u16; 32], u32x16, u32);
 }

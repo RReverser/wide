@@ -1361,6 +1361,25 @@ safe_target_feature! {
 // Internal helpers and backend of inconsistent functions.
 impl u16x8 {
     #[inline]
+    pub(crate) fn dot_backend(self, rhs: Self) -> u32x4 {
+        pick! {
+          if #[cfg(target_feature="sse2")] {
+            self.dot_even_odd(rhs)
+          } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))] {
+            let [low, high]: [u32x4; 2] = cast(self.widening_mul(rhs));
+
+            u32x4(vpaddq_u32(low.0, high.0))
+          } else {
+            let low_half = u32x4::splat(0xffff);
+            let a: u32x4 = cast(self);
+            let b: u32x4 = cast(rhs);
+
+            (a & low_half) * (b & low_half) + (a >> 16_u32) * (b >> 16_u32)
+          }
+        }
+    }
+
+    #[inline]
     pub(crate) fn from_u8x16_low_backend(u: u8x16) -> Self {
         pick! {
           if #[cfg(target_feature="sse2")] {
@@ -1450,6 +1469,8 @@ impl u16x8 {
     }
 }
 }
+
+impl_unsigned_dot_even_odd_16!(u16x8, u32x4, cfg(target_feature = "sse2"));
 
 impl u16x8 {
     /// The bit of each lane in a bitmask.
