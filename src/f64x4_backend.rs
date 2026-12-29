@@ -2037,6 +2037,97 @@ impl f64x4 {
     }
 
     #[inline]
+    pub(crate) fn shuffle_consts_backend<
+        const I0: usize,
+        const I1: usize,
+        const I2: usize,
+        const I3: usize,
+    >(
+        self,
+    ) -> Self {
+        const {
+            assert!(I0 < 4);
+            assert!(I1 < 4);
+            assert!(I2 < 4);
+            assert!(I3 < 4);
+        }
+
+        #[cfg(all(target_feature = "avx", not(target_feature = "avx2")))]
+        return Self::shuffle_consts_2::<I0, I1, I2, I3>(self, self);
+
+        #[cfg(not(all(target_feature = "avx", not(target_feature = "avx2"))))]
+        Self::from_bits(self.to_bits().shuffle_consts::<I0, I1, I2, I3>())
+    }
+
+    /// Selects four lanes from the concatenation of `a` and `b`.
+    ///
+    /// Without AVX2, `u64x4` shuffles two 128-bit halves, and LLVM can't always
+    /// merge them back into one shuffle of the whole register. LLVM does merge the
+    /// steps of this function, because all their indices are constant.
+    #[cfg(all(target_feature = "avx", not(target_feature = "avx2")))]
+    #[inline]
+    pub(crate) fn shuffle_consts_2<
+        const I0: usize,
+        const I1: usize,
+        const I2: usize,
+        const I3: usize,
+    >(
+        a: Self,
+        b: Self,
+    ) -> Self {
+        const {
+            assert!(I0 < 8);
+            assert!(I1 < 8);
+            assert!(I2 < 8);
+            assert!(I3 < 8);
+        }
+
+        // Whole-register shuffles are faster at moving 128-bit halves, and at patterns
+        // whose upper half mirrors the lower one. For the other patterns, `u64x4` is at
+        // least as fast on AMD's CPUs without AVX2.
+        let moves_halves = const { I0 % 2 == 0 && I1 == I0 + 1 && I2 % 2 == 0 && I3 == I2 + 1 };
+        let repeats_in_halves = const { I2 == I0 ^ 2 && I3 == I1 ^ 2 };
+        if !(moves_halves || repeats_in_halves) {
+            return Self::from_bits(u64x4::shuffle_consts_2::<I0, I1, I2, I3>(
+                a.to_bits(),
+                b.to_bits(),
+            ));
+        }
+
+        const fn mask(is_set: bool) -> f64 {
+            if is_set { f64::from_bits(u64::MAX) } else { 0.0 }
+        }
+
+        let is_from_other_half = const {
+            Self::from_array([
+                mask(I0 % 4 >= 2),
+                mask(I1 % 4 >= 2),
+                mask(I2 % 4 < 2),
+                mask(I3 % 4 < 2),
+            ])
+        };
+        let is_from_a =
+            const { Self::from_array([mask(I0 < 4), mask(I1 < 4), mask(I2 < 4), mask(I3 < 4)]) };
+        // `_mm256_permutevar_pd` reads bit 1 of each index.
+        let lanes = const {
+            u64x4::from_array([
+                (I0 % 2 * 2) as u64,
+                (I1 % 2 * 2) as u64,
+                (I2 % 2 * 2) as u64,
+                (I3 % 2 * 2) as u64,
+            ])
+        };
+        let [a, b] = [a, b].map(|x| {
+            // LLVM doesn't always merge a swap written with two `f64x2`.
+            let swapped = _mm256_permute2f128_pd::<0x01>(x.0, x.0);
+            let [same, other] =
+                [x.0, swapped].map(|x| Self(_mm256_permutevar_pd(x, cast(lanes))));
+            is_from_other_half.select(other, same)
+        });
+        is_from_a.select(a, b)
+    }
+
+    #[inline]
     pub(crate) fn from_i32x4_backend(v: i32x4) -> Self {
         pick! {
           if #[cfg(target_feature="avx")] {

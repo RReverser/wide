@@ -1459,6 +1459,11 @@ fn test_shuffle_const_n4_64bit() {
         simd.shuffle_consts::<$I0, $I1, $I2, $I3>(),
         u64x4::from_array([array[$I0], array[$I1], array[$I2], array[$I3]])
       );
+      // Floats don't share the integer code on every target.
+      assert_eq!(
+        f64x4::from_bits(simd).shuffle_consts::<$I0, $I1, $I2, $I3>().to_bits(),
+        u64x4::from_array([array[$I0], array[$I1], array[$I2], array[$I3]])
+      );
     )*};
     ($([$I0:literal, $I1:literal, $I2:literal]),* $(,)?) => {
       permutations!($(
@@ -1521,6 +1526,12 @@ fn test_shuffle_const_n8() {
                 simd.shuffle_consts::<$($index),+>().to_array(),
                 [$(array[$index]),+],
                 "indices {:?}", [$($index),+],
+            );
+            // Floats don't share the integer code on every target.
+            assert_eq!(
+                f32x8::from_bits(simd).shuffle_consts::<$($index),+>().to_bits().to_array(),
+                [$(array[$index]),+],
+                "float indices {:?}", [$($index),+],
             );
         )+};
     }
@@ -1608,6 +1619,12 @@ fn test_shuffle_const_n8_64bit() {
                 simd.shuffle_consts::<$($index),+>().to_array(),
                 [$(array[$index]),+],
                 "indices {:?}", [$($index),+],
+            );
+            // Floats don't share the integer code on every target.
+            assert_eq!(
+                f64x8::from_bits(simd).shuffle_consts::<$($index),+>().to_bits().to_array(),
+                [$(array[$index]),+],
+                "float indices {:?}", [$($index),+],
             );
         )+};
     }

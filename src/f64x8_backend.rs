@@ -2050,6 +2050,32 @@ impl f64x8 {
     }
 
     #[inline]
+    pub(crate) fn shuffle_consts_backend<
+        const I0: usize,
+        const I1: usize,
+        const I2: usize,
+        const I3: usize,
+        const I4: usize,
+        const I5: usize,
+        const I6: usize,
+        const I7: usize,
+    >(
+        self,
+    ) -> Self {
+        pick! {
+          if #[cfg(all(target_feature="avx", not(target_feature="avx2")))] {
+            // `u64x8` has only 128-bit registers here.
+            Self(Inner {
+              lo: f64x4::shuffle_consts_2::<I0, I1, I2, I3>(self.0.lo, self.0.hi),
+              hi: f64x4::shuffle_consts_2::<I4, I5, I6, I7>(self.0.lo, self.0.hi),
+            })
+          } else {
+            Self::from_bits(self.to_bits().shuffle_consts::<I0, I1, I2, I3, I4, I5, I6, I7>())
+          }
+        }
+    }
+
+    #[inline]
     pub(crate) fn from_i32x8_backend(v: i32x8) -> Self {
         pick! {
           if #[cfg(target_feature="avx512f")] {
