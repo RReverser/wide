@@ -172,49 +172,46 @@ impl f32x8 {
     #[inline]
     pub(crate) fn transpose_backend(data: [f32x8; 8]) -> [f32x8; 8] {
         pick! {
-          if #[cfg(all(target_feature="avx", not(target_feature="avx2")))] {
-            // only floats have 256-bit shuffles without `avx2`
-            let a0 = _mm256_unpacklo_ps(data[0].0, data[1].0);
-            let a1 = _mm256_unpackhi_ps(data[0].0, data[1].0);
-            let a2 = _mm256_unpacklo_ps(data[2].0, data[3].0);
-            let a3 = _mm256_unpackhi_ps(data[2].0, data[3].0);
-            let a4 = _mm256_unpacklo_ps(data[4].0, data[5].0);
-            let a5 = _mm256_unpackhi_ps(data[4].0, data[5].0);
-            let a6 = _mm256_unpacklo_ps(data[6].0, data[7].0);
-            let a7 = _mm256_unpackhi_ps(data[6].0, data[7].0);
-
-            pub const fn mm_shuffle(z: i32, y: i32, x: i32, w: i32) -> i32 {
-              (z << 6) | (y << 4) | (x << 2) | w
-            }
-
-            const SHUFF_LO : i32 = mm_shuffle(1,0,1,0);
-            const SHUFF_HI : i32 = mm_shuffle(3,2,3,2);
-
-            // possible todo: intel performance manual suggests alternative with blend to avoid port 5 pressure
-            // (since blend runs on a different port than shuffle)
-            let b0 = _mm256_shuffle_ps::<SHUFF_LO>(a0,a2);
-            let b1 = _mm256_shuffle_ps::<SHUFF_HI>(a0,a2);
-            let b2 = _mm256_shuffle_ps::<SHUFF_LO>(a1,a3);
-            let b3 = _mm256_shuffle_ps::<SHUFF_HI>(a1,a3);
-            let b4 = _mm256_shuffle_ps::<SHUFF_LO>(a4,a6);
-            let b5 = _mm256_shuffle_ps::<SHUFF_HI>(a4,a6);
-            let b6 = _mm256_shuffle_ps::<SHUFF_LO>(a5,a7);
-            let b7 = _mm256_shuffle_ps::<SHUFF_HI>(a5,a7);
-
-            [
-              f32x8(_mm256_permute2f128_ps::<0x20>(b0, b4)),
-              f32x8(_mm256_permute2f128_ps::<0x20>(b1, b5)),
-              f32x8(_mm256_permute2f128_ps::<0x20>(b2, b6)),
-              f32x8(_mm256_permute2f128_ps::<0x20>(b3, b7)),
-              f32x8(_mm256_permute2f128_ps::<0x31>(b0, b4)),
-              f32x8(_mm256_permute2f128_ps::<0x31>(b1, b5)),
-              f32x8(_mm256_permute2f128_ps::<0x31>(b2, b6)),
-              f32x8(_mm256_permute2f128_ps::<0x31>(b3, b7))
-            ]
+          if #[cfg(target_feature="avx")] {
+            // Each 128-bit half of four rows is a 4x4 square, and two rounds of
+            // interleaving transpose it. Moving lanes between the halves is slow,
+            // so do that only once, at the end.
+            let interleave_rows = |[a, b, c, d]: [Self; 4]| -> [Self; 4] {
+              cast([a.interleave_within_halves(c), b.interleave_within_halves(d)])
+            };
+            let [top, bottom]: [[u64x4; 4]; 2] = cast(
+              cast::<_, [[Self; 4]; 2]>(data).map(interleave_rows).map(interleave_rows)
+            );
+            let join_low = |i: usize| u64x4::shuffle_consts_2::<0, 1, 4, 5>(top[i], bottom[i]);
+            let join_high = |i: usize| u64x4::shuffle_consts_2::<2, 3, 6, 7>(top[i], bottom[i]);
+            cast([[0, 1, 2, 3].map(join_low), [0, 1, 2, 3].map(join_high)])
           } else {
+            cast(u32x8::transpose(cast(data)))
+          }
+        }
+    }
+}
+}
+
+#[cfg(target_feature = "avx")]
+safe_target_feature! {
+impl f32x8 {
+    /// Same as `interleave_low` and `interleave_high`, but for each 128-bit half
+    /// on its own: `[a0, b0, a1, b1, a4, b4, a5, b5]` and
+    /// `[a2, b2, a3, b3, a6, b6, a7, b7]`.
+    #[inline]
+    fn interleave_within_halves(self, other: Self) -> [Self; 2] {
+        pick! {
+          if #[cfg(target_feature="avx2")] {
             // unlike float unpacks, integer ones can use two ports since Ice Lake
             // https://uops.info/html-instr/VPUNPCKLDQ_YMM_YMM_YMM.html
-            cast(u32x8::transpose(cast(data)))
+            let (a, b) = (cast(self), cast(other));
+            cast([_mm256_unpacklo_epi32(a, b), _mm256_unpackhi_epi32(a, b)])
+          } else {
+            [
+              Self(_mm256_unpacklo_ps(self.0, other.0)),
+              Self(_mm256_unpackhi_ps(self.0, other.0)),
+            ]
           }
         }
     }

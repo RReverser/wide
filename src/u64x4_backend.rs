@@ -987,7 +987,6 @@ impl u64x4 {
     }
 
     /// Selects four lanes from the concatenation of `a` and `b`.
-    #[cfg(any(test, not(target_feature = "avx512f")))]
     #[inline]
     pub(crate) fn shuffle_consts_2<
         const I0: usize,
@@ -1008,6 +1007,15 @@ impl u64x4 {
         if const { I0 / 4 == I1 / 4 && I0 / 4 == I2 / 4 && I0 / 4 == I3 / 4 } {
             let input = if const { I0 < 4 } { a } else { b };
             return input.shuffle_consts_backend::<I0, I1, I2, I3>();
+        }
+
+        // Without AVX2, two 128-bit shuffles would make LLVM split the code around
+        // them into halves too.
+        #[cfg(target_feature = "avx")]
+        match const { [I0, I1, I2, I3] } {
+            [0, 1, 4, 5] => return cast(_mm256_permute2f128_si256::<0x20>(cast(a), cast(b))),
+            [2, 3, 6, 7] => return cast(_mm256_permute2f128_si256::<0x31>(cast(a), cast(b))),
+            _ => {}
         }
 
         pick! {
@@ -1190,8 +1198,10 @@ mod tests {
             [1, 5, 3, 7],
             [5, 1, 7, 3],
             // Whole 128-bit pairs, also same-source even/odd without AVX2.
+            [0, 1, 4, 5],
             [0, 1, 6, 7],
             [2, 3, 4, 5],
+            [2, 3, 6, 7],
             [4, 5, 2, 3],
             [6, 7, 0, 1],
             // Three lanes from one source, also same-source even/even without AVX2.

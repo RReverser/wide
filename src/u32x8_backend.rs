@@ -321,46 +321,8 @@ impl u32x8 {
     #[inline]
     pub(crate) fn transpose_backend(data: [Self; 8]) -> [Self; 8] {
         pick! {
-          if #[cfg(target_feature="avx2")] {
-            let a0 = _mm256_unpacklo_epi32(data[0].0, data[1].0);
-            let a1 = _mm256_unpackhi_epi32(data[0].0, data[1].0);
-            let a2 = _mm256_unpacklo_epi32(data[2].0, data[3].0);
-            let a3 = _mm256_unpackhi_epi32(data[2].0, data[3].0);
-            let a4 = _mm256_unpacklo_epi32(data[4].0, data[5].0);
-            let a5 = _mm256_unpackhi_epi32(data[4].0, data[5].0);
-            let a6 = _mm256_unpacklo_epi32(data[6].0, data[7].0);
-            let a7 = _mm256_unpackhi_epi32(data[6].0, data[7].0);
-
-            pub const fn mm_shuffle(z: i32, y: i32, x: i32, w: i32) -> i32 {
-              (z << 6) | (y << 4) | (x << 2) | w
-            }
-
-            const SHUFF_LO : i32 = mm_shuffle(1,0,1,0);
-            const SHUFF_HI : i32 = mm_shuffle(3,2,3,2);
-
-            // possible todo: intel performance manual suggests alternative with blend to avoid port 5 pressure
-            // (since blend runs on a different port than shuffle)
-            let b0 = cast::<__m256,__m256i>(_mm256_shuffle_ps::<SHUFF_LO>(cast(a0),cast(a2)));
-            let b1 = cast::<__m256,__m256i>(_mm256_shuffle_ps::<SHUFF_HI>(cast(a0),cast(a2)));
-            let b2 = cast::<__m256,__m256i>(_mm256_shuffle_ps::<SHUFF_LO>(cast(a1),cast(a3)));
-            let b3 = cast::<__m256,__m256i>(_mm256_shuffle_ps::<SHUFF_HI>(cast(a1),cast(a3)));
-            let b4 = cast::<__m256,__m256i>(_mm256_shuffle_ps::<SHUFF_LO>(cast(a4),cast(a6)));
-            let b5 = cast::<__m256,__m256i>(_mm256_shuffle_ps::<SHUFF_HI>(cast(a4),cast(a6)));
-            let b6 = cast::<__m256,__m256i>(_mm256_shuffle_ps::<SHUFF_LO>(cast(a5),cast(a7)));
-            let b7 = cast::<__m256,__m256i>(_mm256_shuffle_ps::<SHUFF_HI>(cast(a5),cast(a7)));
-
-            [
-              u32x8(_mm256_permute2f128_si256::<0x20>(b0, b4)),
-              u32x8(_mm256_permute2f128_si256::<0x20>(b1, b5)),
-              u32x8(_mm256_permute2f128_si256::<0x20>(b2, b6)),
-              u32x8(_mm256_permute2f128_si256::<0x20>(b3, b7)),
-              u32x8(_mm256_permute2f128_si256::<0x31>(b0, b4)),
-              u32x8(_mm256_permute2f128_si256::<0x31>(b1, b5)),
-              u32x8(_mm256_permute2f128_si256::<0x31>(b2, b6)),
-              u32x8(_mm256_permute2f128_si256::<0x31>(b3, b7))
-            ]
-          } else if #[cfg(target_feature="avx")] {
-            // floats have 256-bit registers without `avx2` too
+          if #[cfg(target_feature="avx")] {
+            // only floats have 256-bit shuffles without `avx2`
             cast(f32x8::transpose(cast(data)))
           } else {
             transpose_squares!(data, u32x4, [0 1])
