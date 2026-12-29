@@ -780,7 +780,18 @@ macro_rules! define_simd {
       #[inline]
       #[must_use]
       pub const fn splat(elem: $T) -> Self {
-        unsafe { core::mem::transmute::<[$T; $N], $Simd>([elem; $N]) }
+        // LLVM fills `[elem; $N]` in a scalar loop when it optimizes for size, but
+        // recognizes a broadcast in repeated doubling.
+        let x2 = [elem, elem];
+        let x4 = [x2, x2];
+        let x8 = [x4, x4];
+        let x16 = [x8, x8];
+        let x32 = [x16, x16];
+        let x64 = [x32, x32];
+        const { assert!($N <= 64) };
+        // SAFETY: The array is at least as large as the vector, which accepts all
+        // bit-patterns.
+        unsafe { core::mem::transmute_copy(&x64) }
       }
 
       /// Converts a SIMD vector to an array.

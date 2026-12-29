@@ -111,6 +111,10 @@
   other functions for `f32x*` and `f64x*` by marking rarely taken branches as
   cold
 
+* [#475](https://github.com/Lokathor/wide/pull/475): Speed up `splat` and
+  functions that use it, such as operators with a scalar, when the compiler
+  optimizes for size
+
 ### Fixed
 
 * [#471](https://github.com/Lokathor/wide/issues/471): Improve the precision of
