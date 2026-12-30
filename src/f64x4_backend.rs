@@ -2036,6 +2036,24 @@ impl f64x4 {
     }
 
     #[inline]
+    pub(crate) fn shuffle_consts_backend<
+        const I0: usize,
+        const I1: usize,
+        const I2: usize,
+        const I3: usize,
+    >(
+        self,
+    ) -> Self {
+        // `u64x4` would take the 128-bit halves apart and join them again.
+        #[cfg(all(target_feature = "avx", not(target_feature = "avx2")))]
+        if const { matches!([I0, I1, I2, I3], [2, 3, 0, 1]) } {
+            return cast(cast::<Self, f32x8>(self).shuffle_consts::<4, 5, 6, 7, 0, 1, 2, 3>());
+        }
+
+        Self::from_bits(self.to_bits().shuffle_consts::<I0, I1, I2, I3>())
+    }
+
+    #[inline]
     pub(crate) fn from_i32x4_backend(v: i32x4) -> Self {
         pick! {
           if #[cfg(target_feature="avx")] {

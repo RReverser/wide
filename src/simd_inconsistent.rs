@@ -95,10 +95,7 @@ impl f32x8 {
     >(
         self,
     ) -> Self {
-        Self::from_bits(
-            self.to_bits()
-                .shuffle_consts::<I0, I1, I2, I3, I4, I5, I6, I7>(),
-        )
+        self.shuffle_consts_backend::<I0, I1, I2, I3, I4, I5, I6, I7>()
     }
 
     /// Converts each element from [`i32`] to [`f32`].
@@ -224,7 +221,7 @@ impl f64x4 {
     pub fn shuffle_consts<const I0: usize, const I1: usize, const I2: usize, const I3: usize>(
         self,
     ) -> Self {
-        Self::from_bits(self.to_bits().shuffle_consts::<I0, I1, I2, I3>())
+        self.shuffle_consts_backend::<I0, I1, I2, I3>()
     }
 
     /// Raises each element of the number `self` to the corresponding element

@@ -68,6 +68,9 @@
   [#454](https://github.com/Lokathor/wide/pull/454): Speed up `transpose` for
   nearly all types and targets
 
+* [#481](https://github.com/Lokathor/wide/pull/481): Speed up `shuffle_consts` for
+  `f32x8` and `f64x4` on AVX without AVX2
+
 * [#472](https://github.com/Lokathor/wide/pull/472): Speed up `shuffle_consts` on
   AVX2 and AVX-512 for types with four or eight 64-bit lanes, and
   `interleave_low` and `interleave_high` on AVX2 for types with eight of them
