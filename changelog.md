@@ -91,6 +91,10 @@
 * [#449](https://github.com/Lokathor/wide/pull/449): Speed up `reduce_max` and
   `reduce_min` on `simd128` for 16-bit and 32-bit integer vectors
 
+* [#484](https://github.com/Lokathor/wide/pull/484): Speed up `reduce_max` and
+  `reduce_min` for 8-bit and 32-bit integer vectors in builds that LLVM
+  does not vectorize, such as with `opt-level = "s"`
+
 * [#420](https://github.com/Lokathor/wide/pull/420): Speed up `reduce_add` on
   `simd128` for 8-bit and 16-bit integer vectors
 

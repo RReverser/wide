@@ -298,6 +298,18 @@ impl i8x16 {
             let rhs = _mm_shuffle_epi8(max, SHUFFLE_4.0);
             let max = _mm_max_epi8(max, rhs);
             _mm_cvtsi128_si32(max) as i8
+          } else if #[cfg(target_feature="sse2")] {
+            // `high.max(low)` compiles to faster code than `low.max(high)` here.
+            let high = cast::<_, Self>(cast::<_, u64x2>(self).shuffle_consts::<1, 0>());
+            let reduce_8 = high.max(self);
+            let high = cast::<_, Self>(cast::<_, u32x4>(reduce_8).shuffle_consts::<1, 1, 1, 1>());
+            let reduce_4 = high.max(reduce_8);
+            let high = cast::<_, Self>(cast::<_, u32x4>(reduce_4) >> 16);
+            let reduce_2 = high.max(reduce_4);
+            // SSE2 has no signed byte maximum or minimum, so compare the last two
+            // lanes as scalars.
+            let [first, second, ..] = reduce_2.to_array();
+            first.max(second)
           } else if #[cfg(target_feature="simd128")] {
             let rhs = i8x16_shuffle::<8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7>(self.0, self.0);
             let max = i8x16_max(self.0, rhs);
@@ -343,6 +355,18 @@ impl i8x16 {
             let rhs = _mm_shuffle_epi8(min, SHUFFLE_4.0);
             let min = _mm_min_epi8(min, rhs);
             _mm_cvtsi128_si32(min) as i8
+          } else if #[cfg(target_feature="sse2")] {
+            // `high.min(low)` compiles to faster code than `low.min(high)` here.
+            let high = cast::<_, Self>(cast::<_, u64x2>(self).shuffle_consts::<1, 0>());
+            let reduce_8 = high.min(self);
+            let high = cast::<_, Self>(cast::<_, u32x4>(reduce_8).shuffle_consts::<1, 1, 1, 1>());
+            let reduce_4 = high.min(reduce_8);
+            let high = cast::<_, Self>(cast::<_, u32x4>(reduce_4) >> 16);
+            let reduce_2 = high.min(reduce_4);
+            // SSE2 has no signed byte maximum or minimum, so compare the last two
+            // lanes as scalars.
+            let [first, second, ..] = reduce_2.to_array();
+            first.min(second)
           } else if #[cfg(target_feature="simd128")] {
             let rhs = i8x16_shuffle::<8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7>(self.0, self.0);
             let min = i8x16_min(self.0, rhs);

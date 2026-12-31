@@ -848,10 +848,16 @@ impl u32x4 {
     #[inline]
     pub(crate) fn reduce_max_backend(self) -> u32 {
         pick! {
-          if #[cfg(target_feature="simd128")] {
+          if #[cfg(target_feature="sse4.1")] {
+            let reduce_2 = self.max(self.shuffle_consts::<2, 3, 0, 1>());
+            let reduce_1 = reduce_2.max(reduce_2.shuffle_consts::<1, 1, 1, 1>());
+            reduce_1.extract_const::<0>()
+          } else if #[cfg(target_feature="simd128")] {
             let reduce_2 = self.max(self.shuffle_consts::<2, 3, 0, 1>());
             let reduce_1 = reduce_2.max(cast(cast::<_, u64x2>(reduce_2) >> 32));
             reduce_1.extract_const::<0>()
+          } else if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
+            vmaxvq_u32(self.0)
           } else {
             let arr: [u32; 4] = cast(self);
             arr[0].max(arr[1]).max(arr[2].max(arr[3]))
@@ -862,10 +868,16 @@ impl u32x4 {
     #[inline]
     pub(crate) fn reduce_min_backend(self) -> u32 {
         pick! {
-          if #[cfg(target_feature="simd128")] {
+          if #[cfg(target_feature="sse4.1")] {
+            let reduce_2 = self.min(self.shuffle_consts::<2, 3, 0, 1>());
+            let reduce_1 = reduce_2.min(reduce_2.shuffle_consts::<1, 1, 1, 1>());
+            reduce_1.extract_const::<0>()
+          } else if #[cfg(target_feature="simd128")] {
             let reduce_2 = self.min(self.shuffle_consts::<2, 3, 0, 1>());
             let reduce_1 = reduce_2.min(cast(cast::<_, u64x2>(reduce_2) >> 32));
             reduce_1.extract_const::<0>()
+          } else if #[cfg(all(target_feature="neon", target_arch="aarch64"))] {
+            vminvq_u32(self.0)
           } else {
             let arr: [u32; 4] = cast(self);
             arr[0].min(arr[1]).min(arr[2].min(arr[3]))

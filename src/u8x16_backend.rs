@@ -1183,6 +1183,12 @@ impl u8x16 {
             let rhs = _mm_shuffle_epi8(max, SHUFFLE_4.0);
             let max = _mm_max_epu8(max, rhs);
             _mm_cvtsi128_si32(max) as u8
+          } else if #[cfg(target_feature="sse2")] {
+            let reduce_8 = self.max(cast(cast::<_, u64x2>(self).shuffle_consts::<1, 0>()));
+            let reduce_4 = reduce_8.max(cast(cast::<_, u32x4>(reduce_8).shuffle_consts::<1, 1, 1, 1>()));
+            let reduce_2 = reduce_4.max(cast(cast::<_, u32x4>(reduce_4) >> 16));
+            let reduce_1 = reduce_2.max(cast(cast::<_, u16x8>(reduce_2) >> 8));
+            reduce_1.to_array()[0]
           } else if #[cfg(target_feature="simd128")] {
             let rhs = u8x16_shuffle::<8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7>(self.0, self.0);
             let max = u8x16_max(self.0, rhs);
@@ -1228,6 +1234,12 @@ impl u8x16 {
             let rhs = _mm_shuffle_epi8(min, SHUFFLE_4.0);
             let min = _mm_min_epu8(min, rhs);
             _mm_cvtsi128_si32(min) as u8
+          } else if #[cfg(target_feature="sse2")] {
+            let reduce_8 = self.min(cast(cast::<_, u64x2>(self).shuffle_consts::<1, 0>()));
+            let reduce_4 = reduce_8.min(cast(cast::<_, u32x4>(reduce_8).shuffle_consts::<1, 1, 1, 1>()));
+            let reduce_2 = reduce_4.min(cast(cast::<_, u32x4>(reduce_4) >> 16));
+            let reduce_1 = reduce_2.min(cast(cast::<_, u16x8>(reduce_2) >> 8));
+            reduce_1.to_array()[0]
           } else if #[cfg(target_feature="simd128")] {
             let rhs = u8x16_shuffle::<8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7>(self.0, self.0);
             let min = u8x16_min(self.0, rhs);
