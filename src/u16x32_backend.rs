@@ -149,7 +149,8 @@ impl u16x32 {
             // narrowing keeps the sign of each lane, but works on 128-bit halves,
             // so its result has the middle two quarters swapped
             let bytes = _mm256_packs_epi16(self.0.lo.0, self.0.hi.0);
-            _mm256_movemask_epi8(_mm256_permute4x64_epi64::<0b11_01_10_00>(bytes)) as u32
+            let bytes = cast::<_, u64x4>(bytes).shuffle_consts::<0, 2, 1, 3>();
+            _mm256_movemask_epi8(cast(bytes)) as u32
           } else if #[cfg(all(target_feature="neon",target_arch="aarch64"))]{
             let halves: [i16x16; 2] = cast(self);
             cast::<_, u8x32>(halves.map(i8x16::from_i16x16_truncate)).to_bitmask()

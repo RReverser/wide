@@ -153,7 +153,7 @@ impl u64x8 {
             // 128-bit halves, so its result has the middle two quarters swapped
             let [lo, hi]: [__m256; 2] = cast(self);
             let tops = _mm256_shuffle_ps::<0b11_01_11_01>(lo, hi);
-            let tops = _mm256_permute4x64_pd::<0b11_01_10_00>(cast(tops));
+            let tops = cast::<_, f64x4>(tops).shuffle_consts::<0, 2, 1, 3>();
             _mm256_movemask_ps(cast(tops)) as u32
           } else if #[cfg(target_feature="sse2")] {
             // the top half of each lane has its sign
